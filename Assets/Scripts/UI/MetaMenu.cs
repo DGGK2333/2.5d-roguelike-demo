@@ -17,8 +17,10 @@ namespace RoguelikeGame.Core
         private Text statsText;
         private Text charDescText;
         private Action onStart;
+        private Action onResume;
+        private Button startButton;
 
-        public static MetaMenu Show(Transform parent, Action onStart)
+        public static MetaMenu Show(Transform parent, Action onStart, Action onResume = null)
         {
             EnsureEventSystem();
 
@@ -30,6 +32,7 @@ namespace RoguelikeGame.Core
 
             var menu = canvas.gameObject.AddComponent<MetaMenu>();
             menu.onStart = onStart;
+            menu.onResume = onResume;
             menu.Build(canvas.transform);
             return menu;
         }
@@ -46,21 +49,20 @@ namespace RoguelikeGame.Core
         {
             var title = UIFactory.CreateText(canvas, "深 渊 回 响", 68, new Color(0.94f, 0.92f, 1f), TextAnchor.MiddleCenter, true, true);
             UIFactory.Anchor(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -54f), new Vector2(900f, 80f));
+                new Vector2(0f, -34f), new Vector2(900f, 104f));
 
             shardText = UIFactory.CreateText(canvas, "", 28, new Color(0.6f, 0.9f, 1f), TextAnchor.MiddleCenter);
             UIFactory.Anchor(shardText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -118f), new Vector2(900f, 36f));
+                new Vector2(0f, -148f), new Vector2(900f, 36f));
 
             statsText = UIFactory.CreateText(canvas, "", 20, new Color(0.62f, 0.62f, 0.7f), TextAnchor.MiddleCenter);
             UIFactory.Anchor(statsText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -148f), new Vector2(900f, 28f));
+                new Vector2(0f, -190f), new Vector2(1000f, 28f));
 
             // 角色行
             var charPanel = UIFactory.CreatePanel(canvas, "Characters");
             UIFactory.Anchor(charPanel, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -182f), new Vector2(820f, 108f));
-            var chlg = charPanel.gameObject.AddComponent<HorizontalLayoutGroup>();
+                new Vector2(0f, -218f), new Vector2(820f, 108f));            var chlg = charPanel.gameObject.AddComponent<HorizontalLayoutGroup>();
             chlg.spacing = 10f;
             chlg.childControlHeight = false;
             chlg.childControlWidth = false;
@@ -71,7 +73,7 @@ namespace RoguelikeGame.Core
 
             charDescText = UIFactory.CreateText(canvas, "", 20, new Color(0.8f, 0.8f, 0.88f), TextAnchor.MiddleCenter);
             UIFactory.Anchor(charDescText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -294f), new Vector2(1100f, 48f));
+                new Vector2(0f, -330f), new Vector2(1100f, 52f));
 
             // 升级列表
             var list = UIFactory.CreatePanel(canvas, "Upgrades");
@@ -92,19 +94,39 @@ namespace RoguelikeGame.Core
             var startBtn = MakeButton(canvas, "开始一局  (Enter)", new Color(0.2f, 0.55f, 0.4f), BeginRun);
             UIFactory.Anchor(startBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 112f), new Vector2(360f, 62f));
+            this.startButton = startBtn;
+
+            // 有检查点时给一个"继续上局"，开局按钮下移让位
+            if (onResume != null && RunSave.HasSave)
+            {
+                var save = RunSave.Pending;
+                string label = save != null ? $"继续上局（第 {save.floor} 层）" : "继续上局";
+                var resumeBtn = MakeButton(canvas, label, new Color(0.30f, 0.42f, 0.66f), BeginResume, 21);
+                UIFactory.Anchor(resumeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                    new Vector2(0f, 186f), new Vector2(360f, 50f));
+            }
+
+            var codexBtn = MakeButton(canvas, "道具图鉴", new Color(0.32f, 0.26f, 0.48f),
+                () => ItemCodex.Show(canvas, Refresh), 21);
+            UIFactory.Anchor(codexBtn.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-196f, 112f), new Vector2(150f, 62f));
 
             var settingsBtn = MakeButton(canvas, "设置", new Color(0.24f, 0.30f, 0.42f),
-                () => SettingsPanel.Show(canvas));
+                () => SettingsPanel.Show(canvas), 21);
             UIFactory.Anchor(settingsBtn.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-40f, 112f), new Vector2(140f, 62f));
 
             var hint = UIFactory.CreateText(canvas,
-                "WASD 移动 · 鼠标瞄准 · 自动开火 · Shift 冲刺 · F 拾取 / 交互 · Q/E 主动道具 · Esc 暂停",
-                19, new Color(0.5f, 0.5f, 0.58f), TextAnchor.MiddleCenter);
+                "WASD 移动 · 鼠标瞄准 · 自动开火 · Shift 冲刺 · F 拾取 / 交互 · Q/E 主动道具 · Esc 暂停　|　手柄：左摇杆移动 · 右摇杆瞄准 · A 射击 · B 冲刺 · X 交互 · LB/RB 主动 · Start 暂停",
+                17, new Color(0.5f, 0.5f, 0.58f), TextAnchor.MiddleCenter);
+            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             UIFactory.Anchor(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 50f), new Vector2(1400f, 28f));
+                new Vector2(0f, 44f), new Vector2(1200f, 44f));
 
             Refresh();
+
+            // 让键盘/手柄一进来就有焦点，否则菜单只能拿鼠标点
+            UIFocus.SelectDefault(gameObject, () => startButton);
         }
 
         private void BuildCharacterCards()
@@ -118,6 +140,9 @@ namespace RoguelikeGame.Core
                 rt.sizeDelta = new Vector2(152f, 100f);
 
                 var img = card.AddComponent<Image>();
+                // 与全局 UI 一致走圆角九宫格，别在首屏露出直角方块
+                img.sprite = UIFactory.Rounded;
+                img.type = Image.Type.Sliced;
                 img.color = new Color(0.11f, 0.11f, 0.15f, 0.95f);
 
                 var btn = card.AddComponent<Button>();
@@ -170,6 +195,8 @@ namespace RoguelikeGame.Core
                 rowRt.sizeDelta = new Vector2(740f, 58f);
 
                 var bgImg = row.AddComponent<Image>();
+                bgImg.sprite = UIFactory.Rounded;
+                bgImg.type = Image.Type.Sliced;
                 bgImg.color = new Color(0.10f, 0.10f, 0.14f, 0.9f);
 
                 var nameText = UIFactory.CreateText(row.transform, "", 24,
@@ -208,7 +235,8 @@ namespace RoguelikeGame.Core
             {
                 var d = MetaProgress.Data;
                 statsText.text = $"最佳层数 {d.bestFloor} · 总击杀 {d.totalKills} · 出局 {d.runsCompleted} 次" +
-                                 (d.runsWon > 0 ? $" · <color=#8ff0a8>通关 {d.runsWon} 次</color>" : "");
+                                 (d.runsWon > 0 ? $" · <color=#8ff0a8>通关 {d.runsWon} 次</color>" : "") +
+                                 $" · 图鉴 {MetaProgress.UnlockedItemCount}/{MetaProgress.UnlockableItemCount}";
             }
 
             if (charDescText != null)
@@ -225,7 +253,14 @@ namespace RoguelikeGame.Core
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            // 设置 / 图鉴打开时不要被回车直接带进局内
+            if (FindObjectOfType<SettingsPanel>() != null || FindObjectOfType<ItemCodex>() != null) return;
+
+            // 已有焦点时 Enter 交给 EventSystem 走 Submit（免得一次回车同时"点按钮"和"开局"）
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            bool hasFocus = es != null && es.currentSelectedGameObject != null;
+
+            if (!hasFocus && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
             {
                 BeginRun();
             }
@@ -236,25 +271,42 @@ namespace RoguelikeGame.Core
             if (onStart == null) return;
             var cb = onStart;
             onStart = null;
+            onResume = null;
             cb.Invoke();
             Destroy(gameObject);
         }
 
-        private Button MakeButton(Transform parent, string label, Color color, Action onClick)
+        private void BeginResume()
+        {
+            if (onResume == null) return;
+            var cb = onResume;
+            onStart = null;
+            onResume = null;
+            cb.Invoke();
+            Destroy(gameObject);
+        }
+
+        private Button MakeButton(Transform parent, string label, Color color, Action onClick, int fontSize = 23)
         {
             var go = new GameObject("Button_" + label);
             go.transform.SetParent(parent, false);
 
             var img = go.AddComponent<Image>();
+            img.sprite = UIFactory.Rounded;
+            img.type = Image.Type.Sliced;
             img.color = color;
 
             var btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(() => { Sfx.Play(SfxType.Hit, 0.35f); onClick(); });
 
-            var txt = UIFactory.CreateText(go.transform, label, 23, Color.white, TextAnchor.MiddleCenter);
-            UIFactory.Anchor(txt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(340f, 44f));
+            // 标签必须跟着按钮走：原先写死 340 宽，放进 140 宽的按钮后文字直接顶出屏幕右缘。
+            var txt = UIFactory.CreateText(go.transform, label, fontSize, Color.white, TextAnchor.MiddleCenter);
+            var trt = txt.rectTransform;
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(8f, 0f);
+            trt.offsetMax = new Vector2(-8f, 0f);
 
             return btn;
         }

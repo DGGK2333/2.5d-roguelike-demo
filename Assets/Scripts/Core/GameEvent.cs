@@ -61,6 +61,7 @@ namespace RoguelikeGame.Core
             OnItemPickedUp.Clear();
             OnGamePaused.Clear();
             OnGameResumed.Clear();
+            OnRunStarted.Clear();
             OnRunVictory.Clear();
         }
     }

@@ -208,8 +208,46 @@ namespace RoguelikeGame.Core
             if (enemies.Count == 0) MarkCleared();
         }
 
+        // ---------- 层数成长 ----------
+        private static readonly Dictionary<EnemyData, EnemyData> scaledCache = new Dictionary<EnemyData, EnemyData>();
+        private static int scaledCacheFloor = -1;
+
+        /// <summary>
+        /// 按层数给普通敌人补成长。原先只有「数量」和 Boss 随层数变化，
+        /// 深层杂兵的血量伤害与第一层完全一样，越往下越像纸糊的。
+        /// 返回按层缓存的副本，不改原始 ScriptableObject。
+        /// </summary>
+        private static EnemyData ScaleForFloor(EnemyData data)
+        {
+            if (data == null || data.isBoss) return data;
+
+            int floor = GameManager.Instance != null ? GameManager.Instance.Stats.Floor : 1;
+            if (floor <= 1) return data;
+
+            if (scaledCacheFloor != floor)
+            {
+                scaledCache.Clear();
+                scaledCacheFloor = floor;
+            }
+            if (scaledCache.TryGetValue(data, out var cached) && cached != null) return cached;
+
+            float f = floor - 1f;
+            var clone = Instantiate(data);
+            clone.maxHealth = data.maxHealth * (1f + f * 0.22f);
+            clone.damage = data.damage * (1f + f * 0.13f);
+            clone.moveSpeed = data.moveSpeed * (1f + f * 0.04f);
+            clone.minCoins = Mathf.Max(1, Mathf.RoundToInt(data.minCoins + f * 0.6f));
+            clone.maxCoins = Mathf.Max(clone.minCoins, Mathf.RoundToInt(data.maxCoins + f * 1.2f));
+
+            scaledCache[data] = clone;
+            return clone;
+        }
+
         public EnemyBase SpawnEnemy(EnemyData data, Vector3 pos)
         {
+            data = ScaleForFloor(data);
+            if (data == null) return null;
+
             var go = new GameObject(data.enemyName);
             go.transform.SetParent(contentRoot.transform, false);
             go.transform.position = pos;
@@ -293,6 +331,22 @@ namespace RoguelikeGame.Core
             Sfx.Play(SfxType.Clear, 0.5f);
 
             if (Type == RoomType.Boss) GameManager.Instance?.OnBossDefeated();
+        }
+
+        /// <summary>
+        /// 从存档回填状态。只写标志位，不重走 MarkCleared
+        /// —— 否则会重复发金币、重复触发诅咒消退与 Boss 击杀。
+        /// </summary>
+        public void RestoreFlags(bool cleared, bool visited)
+        {
+            IsCleared = cleared;
+            WasVisited = visited;
+            if (cleared)
+            {
+                foreach (var enemy in enemies) if (enemy != null) Destroy(enemy.gameObject);
+                enemies.Clear();
+                LockDoors(false);
+            }
         }
 
         private void UnlockIfClear()

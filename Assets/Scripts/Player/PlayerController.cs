@@ -29,8 +29,8 @@ namespace RoguelikeGame.Core
         {
             if (GameManager.Instance != null && !GameManager.Instance.IsPlaying) return;
 
-            float h = Input.GetAxisRaw("Horizontal");
-            float v = Input.GetAxisRaw("Vertical");
+            float h = GameInput.Move.x;
+            float v = GameInput.Move.y;
             moveDirection = new Vector3(h, 0f, v).normalized;
 
             RotateTowardsMouse();
@@ -42,12 +42,16 @@ namespace RoguelikeGame.Core
                 else modelAnim.Idle();
             }
 
-            if (Input.GetKeyDown(KeyCode.LeftShift) && Time.time >= nextDashTime)
+            // 冲刺键可重绑（默认左右 Shift 都行），手柄是 B
+            if (GameInput.DashPressed && Time.time >= nextDashTime)
             {
                 Vector3 dir = moveDirection.sqrMagnitude > 0.01f ? moveDirection : transform.forward;
                 dashDir = dir;
                 dashUntil = Time.time + stats.DashDuration;
                 nextDashTime = Time.time + stats.DashDuration + stats.DashCooldown;
+
+                // 冲刺全程无敌：位移本身就是靠它穿过弹幕，没有无敌帧就只能原地吃伤害
+                stats.GrantInvuln(stats.DashDuration + 0.05f);
             }
         }
 
@@ -72,16 +76,8 @@ namespace RoguelikeGame.Core
 
         private void RotateTowardsMouse()
         {
-            if (mainCamera == null) return;
-
-            Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
-            var plane = new Plane(Vector3.up, transform.position);
-            if (!plane.Raycast(ray, out float dist)) return;
-
-            Vector3 point = ray.GetPoint(dist);
-            Vector3 dir = point - transform.position;
-            dir.y = 0f;
-            if (dir.sqrMagnitude < 0.01f) return;
+            // 鼠标射线或右摇杆，由输入层决定；两者都没拿到就保持当前朝向
+            if (!GameInput.TryAimDirection(transform.position, mainCamera, out Vector3 dir)) return;
 
             transform.rotation = Quaternion.Slerp(transform.rotation,
                 Quaternion.LookRotation(dir), 18f * Time.deltaTime);

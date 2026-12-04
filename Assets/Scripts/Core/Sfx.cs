@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RoguelikeGame.Core
 {
-    public enum SfxType { Shoot, Hit, EnemyDie, Hurt, Pickup, Explode, Boss, Clear, Deny }
+    public enum SfxType { Shoot, Hit, EnemyDie, Hurt, Pickup, Explode, Boss, Clear, Deny, Hover, Click }
 
     /// <summary>
     /// 程序化音效：无音频资产，运行时合成波形，保证 Demo 有反馈。
@@ -48,6 +48,9 @@ namespace RoguelikeGame.Core
             clips[SfxType.Boss] = Tone(90f, 0.5f, 0.4f, WaveType.Saw, 0.4f, 60f);
             clips[SfxType.Clear] = Tone(520f, 0.28f, 0.24f, WaveType.Sine, 0f, 1040f);
             clips[SfxType.Deny] = Tone(160f, 0.12f, 0.22f, WaveType.Square, 0.3f);
+            // 界面音：悬停极短极轻，点击稍亮，别盖过战斗音
+            clips[SfxType.Hover] = Tone(1180f, 0.035f, 0.1f, WaveType.Sine, 0.08f);
+            clips[SfxType.Click] = Tone(620f, 0.055f, 0.16f, WaveType.Sine, 0.15f, 900f);
         }
 
         private enum WaveType { Sine, Square, Saw }

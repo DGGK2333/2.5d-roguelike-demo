@@ -75,7 +75,7 @@ namespace RoguelikeGame.Core
             tm.fontSize = 42;
             tm.characterSize = 0.055f;
             tm.color = new Color(0.85f, 0.75f, 1f);
-            tm.text = "祭坛\\nF 献祭 25 生命 → 史诗道具\\n生命不足时改用 40 金币 → 稀有道具";
+            tm.text = "祭坛\nF 献祭 25 生命 → 史诗道具\n生命不足时改用 40 金币 → 稀有道具";
 
             var mr = go.GetComponent<MeshRenderer>();
             if (mr != null && tm.font != null) mr.sharedMaterial = tm.font.material;
@@ -95,11 +95,11 @@ namespace RoguelikeGame.Core
 
             if (GameManager.Instance == null || !GameManager.Instance.IsPlaying) return;
 
-            var player = GameObject.FindGameObjectWithTag("Player");
+            var player = GameUtils.Player != null ? GameUtils.Player.gameObject : null;
             if (player == null) return;
             if (Vector3.Distance(player.transform.position, transform.position) > 3f) return;
 
-            if (!Input.GetKeyDown(KeyCode.F)) return;
+            if (!GameInput.InteractPressed) return;
 
             // 单键交互：生命够就献祭生命（史诗），否则自动改用金币（稀有）
             var ps = player.GetComponent<PlayerStats>();
@@ -170,7 +170,7 @@ namespace RoguelikeGame.Core
             int left = MaxUses - uses;
             label.text = left <= 0
                 ? "祭坛\n已沉寂"
-                : "祭坛\\nF 献祭 25 生命 → 史诗道具\\n生命不足时改用 40 金币 → 稀有道具";
+                : "祭坛\nF 献祭 25 生命 → 史诗道具\n生命不足时改用 40 金币 → 稀有道具";
         }
     }
 }

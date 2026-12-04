@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RoguelikeGame.Core
 {
     /// <summary>
-    /// 赌徒房：安全房，门不锁。走近赌桌按 E 押 15 金币开一次转盘，
+    /// 赌徒房：安全房，门不锁。走近赌桌按 F 押 15 金币开一次转盘，
     /// 结果可能是高稀有度道具、金币、治疗，也可能只换来一条诅咒。最多 3 次。
     /// </summary>
     public class GambleRoom : MonoBehaviour
@@ -150,11 +150,11 @@ namespace RoguelikeGame.Core
 
             if (GameManager.Instance == null || !GameManager.Instance.IsPlaying) return;
 
-            var player = GameObject.FindGameObjectWithTag("Player");
+            var player = GameUtils.Player != null ? GameUtils.Player.gameObject : null;
             if (player == null) return;
             if (Vector3.Distance(player.transform.position, transform.position) > 3.6f) return;
 
-            if (Input.GetKeyDown(KeyCode.F)) Bet(player);
+            if (GameInput.InteractPressed) Bet(player);
         }
 
         private string StatusText()

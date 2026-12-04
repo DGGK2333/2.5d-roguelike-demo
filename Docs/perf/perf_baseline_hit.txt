@@ -1,0 +1,11 @@
+# PerfProbe scenario=hit seconds=8.0
+frames=548
+p50_ms=14.70
+p95_ms=21.11
+max_ms=34.08
+gc_collections=0
+gc_alloc_kb=11575
+materials_delta=762
+materials_total=1343
+particles_total=131
+objects_total=1913

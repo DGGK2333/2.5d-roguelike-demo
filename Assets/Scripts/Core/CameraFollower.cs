@@ -48,10 +48,13 @@ namespace RoguelikeGame.Core
             transform.position = target.position + offset;
         }
 
-        /// <summary>屏幕震动。</summary>
+        /// <summary>屏幕震动。强度再乘一次玩家设置的倍率（0 = 关闭）。</summary>
         public static void Shake(float strength, float duration)
         {
-            shakeStrength = Mathf.Max(shakeStrength, strength);
+            float scale = GameSettings.ShakeScale;
+            if (scale <= 0.001f) return;
+
+            shakeStrength = Mathf.Max(shakeStrength, strength * scale);
             shakeUntil = Mathf.Max(shakeUntil, Time.unscaledTime + duration);
         }
 

@@ -70,6 +70,27 @@ namespace RoguelikeGame.Core
             Sfx.Play(SfxType.Boss, 0.5f);
         }
 
+        /// <summary>
+        /// 从存档回填诅咒：直接写字段，不走 Apply。
+        /// 走 Apply 会把虚弱再乘一次 0.7，而存档里的伤害已经含过那一次了。
+        /// </summary>
+        public void Restore(CurseType? curse, int rooms)
+        {
+            if (curse == null)
+            {
+                Active = null;
+                RoomsRemaining = 0;
+                ActiveLabel = null;
+                ActiveDesc = null;
+                return;
+            }
+
+            Active = curse;
+            RoomsRemaining = Mathf.Max(0, rooms);
+            ActiveLabel = LabelOf(curse.Value);
+            ActiveDesc = DescOf(curse.Value);
+        }
+
         private void OnRoomCleared()
         {
             if (Active == null) return;

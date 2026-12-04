@@ -32,6 +32,20 @@ namespace RoguelikeGame.Core
             EventManager.OnCoinsChanged.Invoke(Coins);
         }
 
+        /// <summary>从存档整体回填（不触发结算类副作用，只把金币读数推给 HUD）。</summary>
+        public void Restore(int floor, int coins, int kills, int roomsCleared, int roomsDiscovered,
+            float runTime, float luck)
+        {
+            Floor = Mathf.Max(1, floor);
+            Coins = Mathf.Max(0, coins);
+            Kills = Mathf.Max(0, kills);
+            RoomsCleared = Mathf.Max(0, roomsCleared);
+            RoomsDiscovered = Mathf.Max(0, roomsDiscovered);
+            RunTime = Mathf.Max(0f, runTime);
+            Luck = luck;
+            EventManager.OnCoinsChanged.Invoke(Coins);
+        }
+
         public void RecordKill()
         {
             Kills++;

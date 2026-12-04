@@ -1,0 +1,11 @@
+# PerfProbe scenario=fight seconds=8.0
+frames=422
+p50_ms=18.49
+p95_ms=29.95
+max_ms=40.76
+gc_collections=0
+gc_alloc_kb=7806
+materials_delta=1327
+materials_total=2725
+particles_total=0
+objects_total=1780

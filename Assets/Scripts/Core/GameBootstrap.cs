@@ -30,9 +30,19 @@ namespace RoguelikeGame.Core
             Sfx.Init();
             ScreenFade.Ensure();
 
-            var gm = new GameObject("GameManager").AddComponent<GameManager>();
-            gm.Bootstrap = this;
-            gm.maxFloors = maxFloors;
+            // 场景重载时 GameManager 常驻（DontDestroyOnLoad），新实例会自杀；
+            // 所以这里优先复用已有实例并重新绑定，否则 Bootstrap 会指向已销毁的旧对象。
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.Bootstrap = this;
+                GameManager.Instance.maxFloors = maxFloors;
+            }
+            else
+            {
+                var gm = new GameObject("GameManager").AddComponent<GameManager>();
+                gm.Bootstrap = this;
+                gm.maxFloors = maxFloors;
+            }
 
             var debug = new GameObject("DebugPanel").AddComponent<DebugPanel>();
             debug.transform.SetParent(transform, false);
@@ -53,13 +63,16 @@ namespace RoguelikeGame.Core
             MusicProbe.Run(transform);
             Music.SetMood(MusicMood.Menu);
 
+            // 准备界面里把战斗曲先合成好，别等第一次进 Boss 房才在主线程现算
+            StartCoroutine(WarmMusic());
+
             if (AutoTour.Enabled)
             {
                 AutoTour.Attach(this, transform);
             }
             else
             {
-                MetaMenu.Show(transform, BeginRun);
+                MetaMenu.Show(transform, BeginRun, ResumeFromSave);
             }
         }
 
@@ -104,6 +117,109 @@ namespace RoguelikeGame.Core
         }
 
         private bool runStarted;
+        private RunSaveData pendingRestore;
+
+        /// <summary>
+        /// 从检查点续玩：局外升级与角色照常套用，随后用存档快照整体覆盖当前值，
+        /// 再重建该层并回填房间标志位。
+        /// </summary>
+        public void ResumeFromSave()
+        {
+            var data = RunSave.Pending;
+            if (data == null)
+            {
+                Toast.Show("没有可续玩的进度", new Color(1f, 0.6f, 0.5f));
+                return;
+            }
+
+            if (runStarted) return;
+            runStarted = true;
+            pendingRestore = data;
+
+            foreach (var menu in Object.FindObjectsOfType<MetaMenu>()) Destroy(menu.gameObject);
+
+            GameManager.Instance.Stats.Reset();
+
+            var character = CharacterDatabase.Get(data.characterId);
+            playerStats.ApplyCharacter(character);
+            MetaProgress.ApplyTo(playerStats);
+
+            var perks = playerStats.gameObject.AddComponent<CharacterPerks>();
+            perks.Configure(character);
+
+            var body = playerStats.GetComponent<Rigidbody>();
+            if (body != null) body.useGravity = true;
+
+            GameManager.Instance.Stats.Restore(data.floor, data.coins, data.kills,
+                data.roomsCleared, data.roomsDiscovered, data.runTime, data.luck);
+
+            // 关键：房间图由 seed 决定，不把种子改回去就是在另一张图上回填标志位。
+            // DungeonManager 每层用 nextSeed + floor*7919 派生子种子，这里换回存档的根种子。
+            seed = data.seed;
+            randomSeed = false;
+            dungeon?.Initialize(playerStats.transform, data.seed);
+
+            // 背包与属性：先按名字重建背包（会被 ApplyPassive 改属性），再整体覆盖快照
+            inventory.RestoreItems(data.passives, data.actives, data.cooldowns);
+            playerStats.ApplySnapshot(data.currentHealth, data.maxHealth, data.moveSpeed, data.damage,
+                data.fireRate, data.bulletSpeed, data.attackRange, data.pierce,
+                data.damageMultiplier, data.fireRateMultiplier, data.incomingMultiplier,
+                data.buffDamage, data.buffFireRate, data.buffIncoming, data.buffMove);
+
+            CurseSystem.Instance?.Restore(
+                data.curseType >= 0 ? (CurseType)data.curseType : (CurseType?)null, data.curseRooms);
+
+            GameManager.Instance.StartRun(rebuildFloor: false);
+            BuildFloor(data.floor);
+
+            Toast.Show($"已续玩：第 {data.floor} 层（含背包与房间进度）", new Color(0.75f, 0.95f, 1f));
+        }
+
+        /// <summary>层重建完成后回填存档里的房间状态。</summary>
+        private void RestorePendingFloorState()
+        {
+            if (pendingRestore == null) return;
+
+            var data = pendingRestore;
+            pendingRestore = null;
+
+            var dungeon = DungeonManager.Instance;
+            if (dungeon == null) return;
+
+            var cleared = ToSet(data.clearedX, data.clearedY);
+            var visited = ToSet(data.visitedX, data.visitedY);
+
+            foreach (var kv in dungeon.Rooms)
+            {
+                bool isCleared = cleared.Contains(kv.Key);
+                bool isVisited = visited.Contains(kv.Key);
+                if (isCleared || isVisited) kv.Value.RestoreFlags(isCleared, isVisited);
+            }
+
+            // 玩家放到存档所在房间的中心（存档只记房间，不记层内精确坐标：
+            // 精确坐标可能落在重建后已变化的摆设上，直接落中心更稳）
+            if (data.hasCurrent) dungeon.TeleportTo(new Vector2Int(data.currentX, data.currentY));
+
+            MinimapUI.Instance?.Refresh();
+        }
+
+        private static System.Collections.Generic.HashSet<Vector2Int> ToSet(int[] xs, int[] ys)
+        {
+            var set = new System.Collections.Generic.HashSet<Vector2Int>();
+            if (xs == null || ys == null) return set;
+            int count = Mathf.Min(xs.Length, ys.Length);
+            for (int i = 0; i < count; i++) set.Add(new Vector2Int(xs[i], ys[i]));
+            return set;
+        }
+
+        /// <summary>一帧合成一首，摊开首次合成的开销（准备界面看不出掉帧）。</summary>
+        private System.Collections.IEnumerator WarmMusic()
+        {
+            yield return null;
+            Music.Warm(MusicMood.Explore);
+            yield return null;
+            Music.Warm(MusicMood.Boss);
+        }
 
         private void CreateCamera()
         {
@@ -278,8 +394,14 @@ namespace RoguelikeGame.Core
             foreach (var number in Object.FindObjectsOfType<DamageNumber>()) Destroy(number.gameObject);
             foreach (var pedestal in Object.FindObjectsOfType<ItemPedestal>()) Destroy(pedestal.gameObject);
 
-            dungeon.Build(floor);
+            // 先落定层数再建：房间刷怪与 Boss 数值都读 Stats.Floor，
+            // 之前放在 Build 之后会让新层按上一层结算（调试跳层时最明显）。
             GameManager.Instance.Stats.Floor = floor;
+            dungeon.Build(floor);
+
+            // 续玩：先把存档里的房间标志位补回去，再刷小地图
+            RestorePendingFloorState();
+
             MinimapUI.Instance?.Refresh();
 
             string theme = FloorTheme.For(floor).label;
@@ -292,6 +414,9 @@ namespace RoguelikeGame.Core
             {
                 Toast.Show($"第 {floor} / {maxFloors} 层 · {theme}", new Color(0.72f, 0.86f, 1f));
             }
+
+            // 新层落地即写检查点：中途关掉游戏也不会把整局扔掉
+            if (runStarted && GameManager.Instance.State == GameState.Playing) RunSave.Save();
         }
     }
 }

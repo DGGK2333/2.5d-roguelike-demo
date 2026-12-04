@@ -1,8 +1,9 @@
-# Playtest drill mode=death 2026-12-04 16:27:20
-PASS X1 玩家存在
-PASS X2 玩家死亡后进入 Dead 状态 | Dead
-PASS X3 死亡面板已显示
-PASS X4 死亡也结算魂晶 | 3
+# Playtest drill mode=scaling 2026-12-05 01:53:38
+PASS S0 环境就绪
+PASS S1 第一层敌人血量为基准值 | 22/22
+PASS S2 跳层后层数已更新 | 4
+PASS S3 新层配怪预算按新层结算 | 11/11
+PASS S4 深层敌人血量成长 | 22.0 → 36.5
 ----
-SUMMARY pass=4 fail=0
+SUMMARY pass=5 fail=0
 RUNTIME_ERRORS=无

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RoguelikeGame.Core
 {
     /// <summary>
-    /// 道具基座：宝箱房 / 商店 / 诅咒房 / 陷阱房奖励共用。靠近按 E 拾取。
+    /// 道具基座：宝箱房 / 商店 / 诅咒房 / 陷阱房奖励共用。靠近按 F 拾取/购买。
     /// </summary>
     public class ItemPedestal : MonoBehaviour
     {
@@ -83,7 +83,7 @@ namespace RoguelikeGame.Core
 
             if (GameManager.Instance != null && !GameManager.Instance.IsPlaying) return;
 
-            var player = GameObject.FindGameObjectWithTag("Player");
+            var player = GameUtils.Player != null ? GameUtils.Player.gameObject : null;
             if (player == null) return;
 
             float dist = Vector3.Distance(player.transform.position, transform.position);
@@ -91,7 +91,7 @@ namespace RoguelikeGame.Core
 
             if (label != null) label.Highlight(near);
 
-            if (near && Input.GetKeyDown(KeyCode.F))
+            if (near && GameInput.InteractPressed)
             {
                 TryPickup(player);
             }

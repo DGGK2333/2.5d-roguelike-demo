@@ -38,12 +38,49 @@ namespace RoguelikeGame.Core
                 if (cooldowns[i] > 0f) cooldowns[i] -= Time.deltaTime;
             }
 
-            if (Input.GetKeyDown(KeyCode.Q)) UseActive(0);
-            if (Input.GetKeyDown(KeyCode.E)) UseActive(1);
+            if (GameInput.ActivePressed(0)) UseActive(0);
+            if (GameInput.ActivePressed(1)) UseActive(1);
         }
 
-        public void AddItem(ItemData item)
+        /// <summary>
+        /// 从存档重建背包：被动走 ApplyPassive（会改属性，随后由快照覆盖），
+        /// 主动直接落槽（避开 AddItem 的"满槽替换 0 号"后置逻辑）。
+        /// </summary>
+        public void RestoreItems(string[] passiveNames, string[] activeNames, float[] savedCooldowns)
         {
+            passiveItems.Clear();
+            activeItems.Clear();
+            for (int i = 0; i < cooldowns.Length; i++) cooldowns[i] = 0f;
+
+            if (passiveNames != null)
+            {
+                foreach (var name in passiveNames)
+                {
+                    var item = GameDatabase.FindItemByName(name);
+                    if (item != null) ApplyPassive(item);
+                }
+            }
+
+            if (activeNames != null)
+            {
+                foreach (var name in activeNames)
+                {
+                    if (activeItems.Count >= maxActiveItems) break;
+                    var item = GameDatabase.FindItemByName(name);
+                    if (item != null) activeItems.Add(item);
+                }
+            }
+
+            if (savedCooldowns != null)
+            {
+                for (int i = 0; i < cooldowns.Length && i < savedCooldowns.Length; i++)
+                {
+                    cooldowns[i] = Mathf.Max(0f, savedCooldowns[i]);
+                }
+            }
+        }
+
+        public void AddItem(ItemData item)        {
             if (item == null) return;
 
             switch (item.itemType)

@@ -202,7 +202,8 @@ namespace RoguelikeGame.Core
         }
 
         /// <summary>标准按钮：圆角底 + 居中文字 + 高亮/按下配色。</summary>
-        public static Button CreateButton(Transform parent, string label, Vector2 size, System.Action onClick)
+        public static Button CreateButton(Transform parent, string label, Vector2 size, System.Action onClick,
+            int fontSize = 26)
         {
             var image = CreateImage(parent, new Color(0.19f, 0.20f, 0.25f, 0.97f), size, true);
             image.raycastTarget = true;
@@ -220,7 +221,7 @@ namespace RoguelikeGame.Core
             colors.fadeDuration = 0.08f;
             button.colors = colors;
 
-            var text = CreateText(image.transform, label, 26, Color.white, TextAnchor.MiddleCenter, true, true);
+            var text = CreateText(image.transform, label, fontSize, Color.white, TextAnchor.MiddleCenter, true, true);
             var rt = text.rectTransform;
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
@@ -228,12 +229,51 @@ namespace RoguelikeGame.Core
             rt.offsetMax = Vector2.zero;
 
             if (onClick != null) button.onClick.AddListener(() => onClick());
+
+            // 统一的悬停/点击音与悬停缩放（原先只有零散几处自己播一声）
+            UISfx.Attach(button);
             return button;
         }
 
         public static string ColorHex(Color c)
         {
             return "#" + ColorUtility.ToHtmlStringRGB(c);
+        }
+    }
+
+    /// <summary>
+    /// 让固定尺寸的卡片在窄比例下整体等比缩小，永远不越界。
+    /// 卡片内部版式是按设计尺寸排好的，缩放比逐个改数值安全得多。
+    /// </summary>
+    public class FitToScreen : MonoBehaviour
+    {
+        public Vector2 designSize = new Vector2(1180f, 680f);
+        public float margin = 24f;
+
+        private RectTransform rt;
+        private Vector2 lastParentSize;
+
+        private void Awake()
+        {
+            rt = (RectTransform)transform;
+        }
+
+        private void LateUpdate()
+        {
+            if (rt == null || rt.parent == null) return;
+
+            var parent = rt.parent as RectTransform;
+            if (parent == null) return;
+
+            var size = parent.rect.size;
+            if (size.x < 1f || size.y < 1f) return;
+            if (Vector2.Distance(size, lastParentSize) < 0.5f) return;
+            lastParentSize = size;
+
+            float sx = (size.x - margin * 2f) / designSize.x;
+            float sy = (size.y - margin * 2f) / designSize.y;
+            float s = Mathf.Clamp(Mathf.Min(sx, sy), 0.35f, 1f);
+            rt.localScale = new Vector3(s, s, 1f);
         }
     }
 }

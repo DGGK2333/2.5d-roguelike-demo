@@ -48,12 +48,21 @@ namespace RoguelikeGame.Core
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape) && (State == GameState.Playing || State == GameState.Paused))
+            // 设置面板与图鉴自己也吃 Esc，这里让一下，否则关它们会顺带把关掉的暂停一起做掉
+            if (GameInput.PausePressed && (State == GameState.Playing || State == GameState.Paused)
+                && FindObjectOfType<SettingsPanel>() == null && FindObjectOfType<ItemCodex>() == null)
             {
                 TogglePause();
             }
 
             if (State == GameState.Playing) Stats.RunTime += Time.deltaTime;
+        }
+
+        private void OnDestroy()
+        {
+            // 不清的话，重载场景后新实例的 Awake 会把一个"还指向已销毁对象"的静态实例当占用者，
+            // 新实例直接 Destroy 自己，GameManager.Instance 就永远是空的。
+            if (Instance == this) Instance = null;
         }
 
         public void TogglePause()
@@ -68,6 +77,9 @@ namespace RoguelikeGame.Core
             Time.timeScale = 0f;
             EventManager.OnGamePaused.Invoke();
             Music.SetPaused(true);
+
+            // 暂停时也落一个检查点：这是玩家最可能直接关掉游戏的位置
+            RunSave.Save();
         }
 
         public void Resume()
@@ -124,6 +136,7 @@ namespace RoguelikeGame.Core
 
             Music.SetMood(MusicMood.Victory);
             Sfx.Play(SfxType.Clear, 0.9f);
+            RunSave.Clear();
 
             EventManager.OnRunVictory.Invoke();
         }
@@ -135,18 +148,21 @@ namespace RoguelikeGame.Core
             Time.timeScale = 1f;
             Music.SetMood(MusicMood.Death);
             LastShardReward = MetaProgress.SettleRun(Stats);
+            RunSave.Clear();
             EventManager.OnPlayerDied.Invoke();
         }
 
-        /// <summary>重开：回到准备界面重新开一局。</summary>
+        /// <summary>重开：回到准备界面重新开一局（旧检查点作废）。</summary>
         public void RestartRun()
         {
+            RunSave.Clear();
             ReloadScene();
         }
 
-        /// <summary>回主菜单（同样是重载场景，只是状态先归位）。</summary>
+        /// <summary>回主菜单：本局算作放弃，存档一并清掉。</summary>
         public void ReturnToMenu()
         {
+            RunSave.Clear();
             ReloadScene();
         }
 

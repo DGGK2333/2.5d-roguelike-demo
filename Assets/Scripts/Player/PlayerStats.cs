@@ -103,6 +103,34 @@ namespace RoguelikeGame.Core
             EventManager.OnPlayerHealthChanged.Invoke(CurrentHealth / Mathf.Max(1f, MaxHealth));
         }
 
+        /// <summary>
+        /// 从存档整体覆盖当前值。存的是"最终值"，所以这里不再重放角色/升级/道具的修饰链
+        /// —— 重放会因 ApplyCharacter 的绝对赋值与 luckFlat 覆盖而漂移。
+        /// </summary>
+        public void ApplySnapshot(float current, float max, float moveSpeed, float damage, float fireRate,
+            float bulletSpeed, float attackRange, int pierce, float damageMul, float fireRateMul,
+            float incomingMul, float buffDamage, float buffFireRate, float buffIncoming, float buffMove)
+        {
+            MaxHealth = Mathf.Max(10f, max);
+            CurrentHealth = Mathf.Clamp(current, 1f, MaxHealth);
+            MoveSpeed = Mathf.Max(0.5f, moveSpeed);
+            Damage = Mathf.Max(0.1f, damage);
+            FireRate = Mathf.Max(0.05f, fireRate);
+            BulletSpeed = Mathf.Max(1f, bulletSpeed);
+            AttackRange = Mathf.Max(1f, attackRange);
+            Pierce = Mathf.Max(0, pierce);
+
+            DamageMultiplier = damageMul;
+            FireRateMultiplier = fireRateMul;
+            IncomingDamageMultiplier = incomingMul;
+            BuffDamageMultiplier = buffDamage;
+            BuffFireRateMultiplier = buffFireRate;
+            BuffIncomingDamageMultiplier = buffIncoming;
+            BuffMoveSpeedMultiplier = buffMove;
+
+            EventManager.OnPlayerHealthChanged.Invoke(CurrentHealth / Mathf.Max(1f, MaxHealth));
+        }
+
         public bool IsInvulnerable => Time.time < invulnUntil;
         public bool IsDead => CurrentHealth <= 0f;
 

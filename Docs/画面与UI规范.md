@@ -70,5 +70,30 @@
 后续可加：
 
 1. 屏幕空间描边（让角色在同类色地面上更突出）
-2. UI 音效（悬停/点击）
-3. 道具图鉴页（已拾取过的道具可回看效果）
+2. ~~UI 音效（悬停/点击）~~ 已落地，见第七节
+3. ~~道具图鉴页~~ 已落地（`ItemCodex`）
+
+---
+
+## 七、交互反馈与可操作性（第三轮）
+
+| 规则 | 落地方式 |
+|---|---|
+| 每个按钮都要有悬停/点击反馈 | `UIFactory.CreateButton` 统一挂 `UISfx`，悬停 45ms 节流、1.035× 缩放 |
+| 面板打开要有交代 | `UIFadeIn`：淡入 + 自下方 18px 上浮，0.16s，unscaled |
+| 键盘/手柄必须能操作菜单 | `UIFocus.SelectDefault` 设初始焦点；`EventSystem` 不会自己找选中项 |
+| 有焦点时回车不双触发 | 走 `EventSystem` 的 `Submit`，`MetaMenu` 的快捷键只在无焦点时生效 |
+| 准星不作为欺骗性提示 | 手柄瞄准时换成屏幕中心环（手柄没有光标） |
+| 窄屏不压字 | 固定尺寸卡片一律挂 `FitToScreen` 等比缩小 |
+
+准星的定位换算必须走 `RectTransformUtility.ScreenPointToLocalPointInRectangle`：
+准星容器是铺满画面的**拉伸矩形**，给它写 `anchoredPosition` 会把整块矩形搬出屏幕。
+
+## 八、设置面板
+
+八行：音乐 / 音效 / 屏幕震动 / 伤害飘字 / 准星 / 帧率 / 全屏 / 手柄状态，
+外加「按键设置」子面板（10 个动作，点「改」进入捕获态，Esc 取消，冲突自动互换）。
+
+- 屏幕震动 0 = 完全关闭（眩晕症友好），`CameraFollower.Shake` 直接返回。
+- 伤害飘字关掉后 `DamageNumber.Spawn` 直接返回，不再取池。
+- 键位改了以后 HUD 上的提示要跟着变（`GameInput.Revision`），不能写死 "SHIFT"/"Q"。`

@@ -45,7 +45,7 @@ namespace RoguelikeGame.Core
             if (GameManager.Instance != null && !GameManager.Instance.IsPlaying) return;
             if (stats.IsDead) return;
 
-            bool wantsFire = autoFire || Input.GetButton("Fire1") || Input.GetKey(KeyCode.Space);
+            bool wantsFire = autoFire || GameInput.FireHeld;
             if (wantsFire && Time.time >= nextFireTime)
             {
                 Fire();
