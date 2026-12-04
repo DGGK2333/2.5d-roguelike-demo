@@ -61,3 +61,6 @@ desktop.ini
 
 # Screenshots (keep if you want them tracked)
 # Assets/Screenshots/
+
+# 会话备份（本地保留，不进库）
+_backup/
