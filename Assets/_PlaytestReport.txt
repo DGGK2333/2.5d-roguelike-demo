@@ -1,9 +1,41 @@
-# Playtest drill mode=scaling 2026-12-05 01:53:38
-PASS S0 环境就绪
-PASS S1 第一层敌人血量为基准值 | 22/22
-PASS S2 跳层后层数已更新 | 4
-PASS S3 新层配怪预算按新层结算 | 11/11
-PASS S4 深层敌人血量成长 | 22.0 → 36.5
+# Playtest drill mode=full 2026-12-05 01:59:05
+PASS A1 场景里有 GameBootstrap
+PASS A2 GameManager 已建立
+PASS A3 开局前状态为 Menu | Menu
+PASS A4 准备界面存在
+PASS A5 背景地牢已摊开 | 15 房
+PASS B1 开局后状态为 Playing | Playing
+PASS B2 玩家存在且激活
+PASS B3 玩家属性组件就绪
+PASS B4 背包组件就绪
+PASS B5 HUD 存在
+PASS B6 小地图存在
+PASS B7 第 1 层 | 1
+PASS C1-1 非 Boss 房全部可清空 | 7 间
+PASS C1-2 战斗房进门锁门 | 11 次检查
+PASS C1-3 清房后门解锁
+INFO 第 1 层房型: Normal Gamble Shop Trial
+PASS C1-4 玩家在房内 | (-120.00, 0.80, -60.00)
+PASS D-B1 存在 Boss 房
+PASS D-B2 Boss 已生成
+PASS D-B3 Boss 血量随层数成长 | 260
+PASS D-B4 Boss 已死亡
+PASS D1 打完 Boss 后进入第 2 层 | 当前 2
+PASS C2-1 非 Boss 房全部可清空 | 8 间
+PASS C2-2 战斗房进门锁门 | 9 次检查
+PASS C2-3 清房后门解锁
+INFO 第 2 层房型: Normal Treasure Gamble
+PASS C2-4 玩家在房内 | (0.00, 0.80, 30.00)
+PASS E1 跳到最终层 | floor=6 final=True
+PASS D-B1 存在 Boss 房
+PASS D-B2 Boss 已生成
+PASS D-B3 Boss 血量随层数成长 | 920
+PASS D-B4 Boss 已死亡
+PASS E2 最终 Boss 击杀后判定通关 | Victory
+PASS E3 通关发过魂晶 | 88
+PASS E4 通关面板已显示
+PASS F1 重开回到准备界面 | Menu
+PASS F2 场景未丢失
 ----
-SUMMARY pass=5 fail=0
+SUMMARY pass=35 fail=0
 RUNTIME_ERRORS=无
