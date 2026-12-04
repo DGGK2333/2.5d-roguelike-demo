@@ -1,8 +1,44 @@
-# 2.5D Roguelike Demo（求职用原型）
+# 2.5D Roguelike Demo
 
-俯视角 2.5D roguelike，玩法参考《以撒的结合》：一层随机地牢、战斗房、商店、宝箱，外加**陷阱房 / 祭坛 / 诅咒房 / 赌徒房 / 限时房**五种房间事件，最后打 Boss 进下一层。全部用 3D 几何体 + 正交相机模拟 2.5D，美术是可替换的占位块。
+俯视角 2.5D roguelike 原型，玩法结构参考《以撒的结合》：一层随机地牢、战斗房、商店、宝箱，外加**陷阱房 / 祭坛 / 诅咒房 / 赌徒房 / 限时房**五种房间事件，最后打 Boss 进下一层。全部用 3D 几何体 + 正交相机模拟 2.5D，美术是可替换的占位块。
 
-**状态：可运行、可通关、有局外成长。** 打开 `Assets/Scenes/Game.unity` 按 Play。
+**当前状态：可运行、可通关、有局外成长。8 个自动试玩 drill 共 147 项断言全绿（`fail=0`，`RUNTIME_ERRORS=无`）。**
+
+Unity **2022.3.62f3c1** · 内置渲染管线 · Windows Standalone · 美术、音效、音乐全部运行时代码生成，零外部素材依赖
+
+仓库：<https://github.com/DGGK2333/2.5d-roguelike-demo>
+
+**不想装 Unity？** 直接下 Windows 整包，解压双击 `Roguelike.exe`：
+<https://github.com/DGGK2333/2.5d-roguelike-demo/releases/latest>
+
+场景：`Assets/Scenes/Game.unity`
+
+## 实机画面
+
+![准备界面：魂晶买永久升级、继续上局、五名角色](Assets/Screenshots/ui_after_menu.png)
+
+![局内战斗：HUD、被动道具列表、小地图、伤害飘字](Assets/Screenshots/final_gameplay.png)
+
+![Boss 房与独立血条](Assets/Screenshots/boss_room.png)
+
+![诅咒房：高价值道具 + 附带的诅咒](Assets/Screenshots/curse_room.png)
+
+自动巡演：`-autoplay` 启动后按脚本跑一遍并逐步截图（准备界面 → 开局 → 首房 → 注入道具 → 清房 → 第 2 层 → 第 3 层 → Boss 房），全程无手操：
+
+![自动巡演](Docs/demo/preview.gif)
+
+同一段素材的 12 秒 mp4：[`Docs/demo/tour.mp4`](Docs/demo/tour.mp4)
+
+## 文档导航
+
+| 想看什么 | 去哪 |
+|---|---|
+| 架构、模块划分、数据流 | [`Docs/架构说明.md`](Docs/架构说明.md) |
+| 接手 / 二次开发怎么下手 | [`Docs/交接指南.md`](Docs/交接指南.md) |
+| UI 与画面的量化规范（含审计基线） | [`Docs/画面与UI规范.md`](Docs/画面与UI规范.md) |
+| 换成正式美术的完整键名表 | [`Docs/美术替换.md`](Docs/美术替换.md) |
+| 本轮缺陷审计与修复记录（8 类问题 + 2 个新 drill） | [`AUDIT.md`](AUDIT.md) |
+| 第三方素材授权（字体 OFL、角色 CC0、MCP 插件 MIT） | [`LICENSE-第三方说明.md`](LICENSE-第三方说明.md) |
 
 ---
 

@@ -1,0 +1,40 @@
+# 仓库内统一 LF 换行，避免 Unity YAML 在 Windows / macOS 之间抖动成整文件 diff
+* text=auto eol=lf
+
+# Unity 文本资产：按文本存，便于 review
+*.unity text
+*.prefab text
+*.asset text
+*.mat text
+*.anim text
+*.controller text
+*.overrideController text
+*.mask text
+*.physicMaterial text
+*.meta text
+*.json text
+*.md text
+*.cs text
+*.shader text
+*.hlsl text
+*.cginc text
+*.txt text
+*.gltf text
+*.unitypackage binary
+
+# 图片 / 音频 / 字体 / 二进制本体
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.tga binary
+*.psd binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.otf binary
+*.ttf binary
+*.fbx binary
+*.glb binary
+*.dll binary
+*.exe binary
+*.zip binary
