@@ -184,6 +184,7 @@ namespace RoguelikeGame.Core
             // 同名默认解锁：common 全部可用
             var item = FindItem(itemName);
             if (item == null) return true;
+            if (item.exclusive) return true;      // 角色专属不参与解锁流程
             if (item.rarity == ItemRarity.Common) return true;
 
             return UnlockedSet().Contains(itemName);

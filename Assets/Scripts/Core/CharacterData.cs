@@ -22,6 +22,8 @@ namespace RoguelikeGame.Core
 
         public int unlockCost;
         public string startingItemName;
+        /// <summary>角色专属主动道具名（开局直接进主动槽 1）。</summary>
+        public string startingActiveName;
     }
 
     /// <summary>角色表。</summary>
@@ -51,7 +53,8 @@ namespace RoguelikeGame.Core
                     desc = "均衡。没有短板，也没有长处。",
                     perk = "冲刺后的 0.7 秒内伤害 +35%",
                     color = new Color(0.35f, 0.65f, 0.95f),
-                    unlockCost = 0
+                    unlockCost = 0,
+                    startingActiveName = "残影冲刺"
                 },
                 new CharacterData
                 {
@@ -64,7 +67,8 @@ namespace RoguelikeGame.Core
                     speedMul = 0.88f,
                     damageMul = 1.15f,
                     fireRateMul = 1.12f,
-                    unlockCost = 25
+                    unlockCost = 25,
+                    startingActiveName = "锻造壁垒"
                 },
                 new CharacterData
                 {
@@ -77,7 +81,8 @@ namespace RoguelikeGame.Core
                     speedMul = 1.05f,
                     damageMul = 1.35f,
                     luckFlat = 6f,
-                    unlockCost = 35
+                    unlockCost = 35,
+                    startingActiveName = "鲜血祭术"
                 },
                 new CharacterData
                 {
@@ -90,7 +95,8 @@ namespace RoguelikeGame.Core
                     speedMul = 1.22f,
                     luckFlat = 5f,
                     startingItemName = "幸运符",
-                    unlockCost = 30
+                    unlockCost = 30,
+                    startingActiveName = "磁力抓取"
                 },
                 new CharacterData
                 {
@@ -104,7 +110,8 @@ namespace RoguelikeGame.Core
                     damageMul = 1.2f,
                     fireRateMul = 0.85f,
                     startingItemName = "爆破囊",
-                    unlockCost = 45
+                    unlockCost = 45,
+                    startingActiveName = "过载"
                 }
             };
         }

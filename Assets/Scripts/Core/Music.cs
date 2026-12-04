@@ -37,6 +37,15 @@ namespace RoguelikeGame.Core
         /// <summary>合成阶段追踪（排查卡死时打开）。</summary>
         public static bool Trace;
 
+        /// <summary>常规信息日志（采样率 / 合成耗时 / 播放切换）。默认关闭，避免每局刷屏。</summary>
+        public static bool Verbose;
+
+        /// <summary>常规信息日志入口：统一受 <see cref="Verbose"/> 控制。</summary>
+        public static void Log(string message)
+        {
+            if (Verbose) Debug.Log("[Music] " + message);
+        }
+
         private static void T(string stage)
         {
             if (Trace) Debug.Log("[MusicTrace] " + stage);
@@ -59,7 +68,7 @@ namespace RoguelikeGame.Core
             if (!Application.isPlaying) { audioUsable = false; return; }
 
             int rate = AudioSettings.outputSampleRate;
-            Debug.Log($"[Music] 输出采样率 {rate}");
+            Log($"输出采样率 {rate}");
             if (rate <= 0)
             {
                 audioUsable = false;
@@ -102,7 +111,7 @@ namespace RoguelikeGame.Core
             if (clip == null) return;
 
             player.Play(clip);
-            Debug.Log($"[Music] {mood} 合成 {synthMs}ms，采样 {clip.samples}，长度 {clip.length:0.0}s");
+            Log($"{mood} 合成 {synthMs}ms，采样 {clip.samples}，长度 {clip.length:0.0}s");
         }
 
         /// <summary>Boss 房切战斗曲，回普通房切回探索曲。</summary>

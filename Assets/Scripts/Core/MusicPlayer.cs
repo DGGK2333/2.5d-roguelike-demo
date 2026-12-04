@@ -46,7 +46,7 @@ namespace RoguelikeGame.Core
                 src.volume = 0f;
             }
 
-            Debug.Log("[Music] 播放器已创建");
+            Music.Log("播放器已创建");
             return instance;
         }
 
@@ -64,7 +64,7 @@ namespace RoguelikeGame.Core
             next.Play();
             active = next;
 
-            Debug.Log($"[Music] 开始播放 {clip.name}");
+            Music.Log($"开始播放 {clip.name}");
         }
 
         public void StopAll()

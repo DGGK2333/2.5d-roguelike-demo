@@ -44,6 +44,10 @@ namespace RoguelikeGame.Core
 
         private int lastPassiveCount = -1;
 
+        // 数值滚动显示（血量 / 金币），避免数字瞬间跳变
+        private float shownHealth = -1f;
+        private float shownCoins = -1f;
+
         public static HUD Create(Transform parent, PlayerStats stats, PlayerInventory inv)
         {
             EnsureEventSystem();
@@ -299,6 +303,9 @@ namespace RoguelikeGame.Core
             EventManager.OnPlayerHealthChanged.AddListener(UpdateHealth);
             EventManager.OnCoinsChanged.AddListener(UpdateCoins);
             EventManager.OnPlayerDamaged.AddListener(OnDamaged);
+
+            // 拾取弹窗：自订阅 OnItemPickedUp，HUD 只创建一次
+            ItemPopupUI.Create(canvas);
         }
 
         private static Sprite BuildVignette()
@@ -393,7 +400,7 @@ namespace RoguelikeGame.Core
             if (playerStats != null && playerStats.MaxHealth > 0f)
                 UpdateHealth(playerStats.CurrentHealth / playerStats.MaxHealth);
 
-            if (coinText != null) coinText.text = GameManager.Instance.Stats.Coins.ToString();
+            UpdateNumberRoll();
 
             if (floorText != null)
             {
@@ -547,14 +554,39 @@ namespace RoguelikeGame.Core
             healthFill.rectTransform.sizeDelta = new Vector2(324f * p, 0f);
             healthFill.color = Color.Lerp(new Color(0.88f, 0.22f, 0.24f),
                 new Color(0.35f, 0.85f, 0.42f), p);
+        }
 
-            if (healthText != null && playerStats != null)
-                healthText.text = $"{Mathf.CeilToInt(playerStats.CurrentHealth)}";
+        /// <summary>
+        /// 血量与金币数字滚动：实际值跳变，显示值追过去。
+        /// 差距过大（换局 / 重开）时直接吸附，不做长动画。
+        /// </summary>
+        private void UpdateNumberRoll()
+        {
+            if (playerStats != null && healthText != null)
+            {
+                float target = playerStats.CurrentHealth;
+                if (shownHealth < 0f || Mathf.Abs(target - shownHealth) > 200f) shownHealth = target;
+                else shownHealth = Mathf.MoveTowards(shownHealth, target,
+                    Mathf.Max(24f, Mathf.Abs(target - shownHealth) * 9f) * Time.unscaledDeltaTime);
+
+                healthText.text = Mathf.RoundToInt(shownHealth).ToString();
+            }
+
+            if (GameManager.Instance != null && coinText != null)
+            {
+                float target = GameManager.Instance.Stats.Coins;
+                if (shownCoins < 0f || Mathf.Abs(target - shownCoins) > 400f) shownCoins = target;
+                else shownCoins = Mathf.MoveTowards(shownCoins, target,
+                    Mathf.Max(16f, Mathf.Abs(target - shownCoins) * 7f) * Time.unscaledDeltaTime);
+
+                coinText.text = Mathf.RoundToInt(shownCoins).ToString();
+            }
         }
 
         private void UpdateCoins(int coins)
         {
-            if (coinText != null) coinText.text = coins.ToString();
+            // 数字由 UpdateNumberRoll 平滑推进；这里只在需要时把起点对齐
+            if (shownCoins < 0f) shownCoins = coins;
         }
 
         private void UpdatePassives()

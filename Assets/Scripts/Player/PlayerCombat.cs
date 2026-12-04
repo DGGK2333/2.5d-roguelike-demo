@@ -49,7 +49,7 @@ namespace RoguelikeGame.Core
             if (wantsFire && Time.time >= nextFireTime)
             {
                 Fire();
-                nextFireTime = Time.time + stats.FireRate * stats.FireRateMultiplier;
+                nextFireTime = Time.time + stats.FireRate * stats.FireRateMultiplier * stats.BuffFireRateMultiplier;
             }
         }
 
@@ -66,7 +66,7 @@ namespace RoguelikeGame.Core
             bullet.SetActive(true);          // 先激活，再注入参数
 
             bool crit = GameUtils.RollCritical(stats.Luck);
-            float damage = stats.Damage * stats.DamageMultiplier;
+            float damage = stats.Damage * stats.DamageMultiplier * stats.BuffDamageMultiplier;
             if (crit) damage *= 2f;
 
             var b = bullet.GetComponent<Bullet>();

@@ -191,6 +191,16 @@ namespace RoguelikeGame.Core
         private static StatModifier Mod(string stat, float value, bool mult, string text)
             => new StatModifier { statName = stat, value = value, isMultiplier = mult, displayText = text };
 
+        /// <summary>角色专属主动：不进随机池，只由开局按角色发放。</summary>
+        private static ItemData MakeExclusiveActive(string name, string desc, ItemRarity rarity,
+            Color color, float cooldown)
+        {
+            var item = MakeItem(name, desc, rarity, ItemType.Active, color, 0);
+            item.cooldown = cooldown;
+            item.exclusive = true;
+            return item;
+        }
+
         private static void BuildItemLibrary()
         {
             itemLibrary = new List<ItemData>
@@ -283,6 +293,18 @@ namespace RoguelikeGame.Core
                 MakeItem("弹幕风暴", "主动：向四周倾泻 12 发子弹", ItemRarity.Epic, ItemType.Active,
                     new Color(1f, 0.75f, 0.3f), 48),
 
+                // ---- 角色专属主动（不进随机池，开局按角色发放）----
+                MakeExclusiveActive("残影冲刺", "向前突进一段距离，并进入 0.8 秒无敌", ItemRarity.Rare,
+                    new Color(0.35f, 0.65f, 0.95f), 7f),
+                MakeExclusiveActive("锻造壁垒", "3 秒内受伤减免 80%，并回复 15 生命", ItemRarity.Rare,
+                    new Color(0.85f, 0.45f, 0.25f), 11f),
+                MakeExclusiveActive("鲜血祭术", "献祭 12 生命，对全房间敌人造成 3 倍伤害", ItemRarity.Epic,
+                    new Color(0.7f, 0.4f, 0.95f), 9f),
+                MakeExclusiveActive("磁力抓取", "吸走房间内全部金币，并短暂加速", ItemRarity.Uncommon,
+                    new Color(0.55f, 0.85f, 0.45f), 8f),
+                MakeExclusiveActive("过载", "5 秒内射速翻倍、伤害 ×1.5，结束后 2 秒更易受伤", ItemRarity.Epic,
+                    new Color(0.95f, 0.35f, 0.65f), 12f),
+
                 // ---- 消耗品 ----
                 MakeItem("治疗药剂", "消耗品：回复 35 生命", ItemRarity.Common, ItemType.Consumable,
                     new Color(0.4f, 0.9f, 0.45f), 10),
@@ -325,6 +347,7 @@ namespace RoguelikeGame.Core
             var weights = new float[all.Count];
             for (int i = 0; i < all.Count; i++)
             {
+                if (all[i].exclusive) { weights[i] = 0f; continue; }   // 角色专属不进随机池
                 if (!MetaProgress.IsItemUnlocked(all[i].itemName)) { weights[i] = 0f; continue; }
                 weights[i] = RarityWeight(all[i].rarity, luck);
                 weightSum += weights[i];
@@ -348,6 +371,7 @@ namespace RoguelikeGame.Core
             var pool = new List<ItemData>();
             foreach (var it in Items)
             {
+                if (it.exclusive) continue;                              // 角色专属不进祭坛/诅咒池
                 if (it.rarity < minRarity) continue;
                 if (!MetaProgress.IsItemUnlocked(it.itemName)) continue;
                 pool.Add(it);

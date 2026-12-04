@@ -27,6 +27,10 @@ namespace RoguelikeGame.Core
         public float cooldown = 5f;
         public int maxCharges = 1;                // -1 = 无限
 
+        [Header("获取途径")]
+        /// <summary>角色专属：不进随机池 / 商店 / 局外解锁列表，只靠开局发放。</summary>
+        public bool exclusive = false;
+
         [Header("经济")]
         public int shopPrice = 15;
     }

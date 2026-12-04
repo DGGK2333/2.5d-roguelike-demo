@@ -71,5 +71,30 @@ namespace RoguelikeGame.Core
             if (GameManager.Instance != null) GameManager.Instance.Stats.AddCoins(amount);
             Destroy(gameObject);
         }
+
+        /// <summary>磁力吸附：把半径内所有金币一次性收走，返回总面额（磁力抓取用）。</summary>
+        public static int Vacuum(Vector3 center, float radius)
+        {
+            int total = 0;
+            float sqr = radius * radius;
+
+            foreach (var coin in Object.FindObjectsOfType<CoinPickup>())
+            {
+                if (coin == null) continue;
+                if ((coin.transform.position - center).sqrMagnitude > sqr) continue;
+
+                total += coin.amount;
+                var flash = VisualFactory.CreateGlow(new Color(1f, 0.85f, 0.3f), null, 0.6f);
+                if (flash != null)
+                {
+                    flash.transform.position = coin.transform.position;
+                    Object.Destroy(flash, 0.2f);
+                }
+                Object.Destroy(coin.gameObject);
+            }
+
+            if (total > 0 && GameManager.Instance != null) GameManager.Instance.Stats.AddCoins(total);
+            return total;
+        }
     }
 }

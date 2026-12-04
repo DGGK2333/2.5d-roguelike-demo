@@ -56,6 +56,14 @@ namespace RoguelikeGame.Core
         public float FireRateMultiplier { get; set; } = 1f;
         public float IncomingDamageMultiplier { get; set; } = 1f;
 
+        // ---------- 临时增益（主动道具）----------
+        // 独立于上面三个「角色特性乘区」：CharacterPerks 每帧覆写上面三者，
+        // 主动增益若共用同一字段会被帧更新冲掉，所以单开一层，由 TempBuffs 写入。
+        public float BuffDamageMultiplier { get; set; } = 1f;
+        public float BuffFireRateMultiplier { get; set; } = 1f;
+        public float BuffIncomingDamageMultiplier { get; set; } = 1f;
+        public float BuffMoveSpeedMultiplier { get; set; } = 1f;
+
         /// <summary>局外升级：冲刺强化（比例加成）。</summary>
         public void ApplyDashBonus(float bonus)
         {
@@ -144,6 +152,10 @@ namespace RoguelikeGame.Core
             DamageMultiplier = 1f;
             FireRateMultiplier = 1f;
             IncomingDamageMultiplier = 1f;
+            BuffDamageMultiplier = 1f;
+            BuffFireRateMultiplier = 1f;
+            BuffIncomingDamageMultiplier = 1f;
+            BuffMoveSpeedMultiplier = 1f;
             MaxHealth = baseStats.maxHealth;
             CurrentHealth = MaxHealth;
             MoveSpeed = baseStats.moveSpeed;
@@ -160,7 +172,7 @@ namespace RoguelikeGame.Core
             if (IsDead || IsInvulnerable) return;
             if (GameManager.Instance != null && GameManager.Instance.godMode) return;
 
-            amount *= Mathf.Max(0.05f, IncomingDamageMultiplier);
+            amount *= Mathf.Max(0.05f, IncomingDamageMultiplier * BuffIncomingDamageMultiplier);
 
             CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
             invulnUntil = Time.time + InvulnDuration;
@@ -179,6 +191,12 @@ namespace RoguelikeGame.Core
             if (IsDead) return;
             CurrentHealth = Mathf.Min(MaxHealth, CurrentHealth + amount);
             EventManager.OnPlayerHealthChanged.Invoke(CurrentHealth / Mathf.Max(1f, MaxHealth));
+        }
+
+        /// <summary>直接给一段无敌时间（主动道具的「后撤无敌」用）。</summary>
+        public void GrantInvuln(float seconds)
+        {
+            invulnUntil = Mathf.Max(invulnUntil, Time.time + Mathf.Max(0f, seconds));
         }
 
         /// <summary>道具属性修改。maxhealth 提升时同步补血。</summary>

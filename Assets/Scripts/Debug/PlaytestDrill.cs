@@ -69,6 +69,12 @@ namespace RoguelikeGame.Core
                 yield break;
             }
 
+            if (mode == "actives")
+            {
+                yield return RunActives();
+                yield break;
+            }
+
             // ---------- A. 准备界面 ----------
             var boot = Object.FindObjectOfType<GameBootstrap>();
             Check("A1 场景里有 GameBootstrap", boot != null);
@@ -162,6 +168,94 @@ namespace RoguelikeGame.Core
             var deathPanel = FindPanelByName("你死了");
             Check("X3 死亡面板已显示", deathPanel != null && deathPanel.activeInHierarchy);
             Check("X4 死亡也结算魂晶", gm.LastShardReward >= 0, gm.LastShardReward.ToString());
+
+            Finish();
+        }
+
+        /// <summary>
+        /// 角色专属主动验收：发放、释放、冷却、冷却阻断、拒绝释放、不进随机池。
+        /// 会临时把魂晶拉满以解锁全部角色，结束时还原余额。
+        /// </summary>
+        private IEnumerator RunActives()
+        {
+            var boot = Object.FindObjectOfType<GameBootstrap>();
+            var gm = GameManager.Instance;
+            if (boot == null || gm == null) { Check("G0 环境就绪", false); Finish(); yield break; }
+
+            int shardsBefore = MetaProgress.SoulShards;
+            MetaProgress.AddShards(2000);
+            foreach (var c in CharacterDatabase.All) MetaProgress.UnlockCharacter(c.id);
+
+            if (gm.State == GameState.Menu) boot.BeginRun();
+            yield return Wait(1.0f);
+
+            var player = GameObject.FindGameObjectWithTag("Player");
+            var stats = player != null ? player.GetComponent<PlayerStats>() : null;
+            var inv = player != null ? player.GetComponent<PlayerInventory>() : null;
+            var buffs = player != null ? player.GetComponent<TempBuffs>() : null;
+
+            Check("G1 玩家 / 背包 / 增益组件就绪", stats != null && inv != null && buffs != null);
+            if (stats == null || inv == null || buffs == null) { Finish(); yield break; }
+
+            // 专属主动只能靠开局发放，不能混进随机池
+            bool exclusiveRolled = false;
+            for (int i = 0; i < 200; i++)
+            {
+                var rolled = GameDatabase.RollItem(0f);
+                if (rolled != null && rolled.exclusive) { exclusiveRolled = true; break; }
+            }
+            Check("G2 角色专属不进随机池", !exclusiveRolled);
+
+            foreach (var ch in CharacterDatabase.All)
+            {
+                var active = GameDatabase.FindItemByName(ch.startingActiveName);
+                Check("G3-" + ch.id + " 专属主动存在",
+                    active != null && active.exclusive && active.itemType == ItemType.Active,
+                    ch.startingActiveName);
+                if (active == null) continue;
+
+                inv.ResetActives();
+                buffs.ClearAll();
+                inv.AddItem(active);
+                stats.Heal(9999f);           // 鲜血祭术要求生命 > 20
+
+                Check("G4-" + ch.id + " 能释放", inv.TryUseActive(0));
+                Check("G5-" + ch.id + " 释放后进入冷却", inv.CooldownOf(0) > 0f, inv.CooldownOf(0).ToString("0.0"));
+                Check("G6-" + ch.id + " 冷却期二次释放被拒", inv.TryUseActive(0) == false);
+
+                yield return Wait(0.2f);
+            }
+
+            // 增益确实写进了独立乘区（不与角色特性抢字段）
+            inv.ResetActives();
+            buffs.ClearAll();
+            var overload = GameDatabase.FindItemByName("过载");
+            if (overload != null)
+            {
+                inv.AddItem(overload);
+                inv.TryUseActive(0);
+            }
+            Check("G7 过载写入射速增益", stats.BuffFireRateMultiplier < 0.99f,
+                stats.BuffFireRateMultiplier.ToString("0.00"));
+            Check("G8 过载写入伤害增益", stats.BuffDamageMultiplier > 1.01f,
+                stats.BuffDamageMultiplier.ToString("0.00"));
+
+            // 资源不足时必须拒绝，且不能白吞冷却
+            inv.ResetActives();
+            var ritual = GameDatabase.FindItemByName("鲜血祭术");
+            if (ritual != null && stats.MaxHealth > 25f)
+            {
+                stats.Heal(-(stats.CurrentHealth - 15f));    // 压到 15 生命
+                inv.AddItem(ritual);
+                Check("G9 生命不足时鲜血祭术被拒", inv.TryUseActive(0) == false,
+                    "HP=" + stats.CurrentHealth.ToString("0"));
+                Check("G10 被拒时不进冷却", inv.CooldownOf(0) <= 0f);
+                stats.Heal(9999f);
+            }
+
+            buffs.ClearAll();
+            inv.ResetActives();
+            MetaProgress.AddShards(shardsBefore - MetaProgress.SoulShards);
 
             Finish();
         }

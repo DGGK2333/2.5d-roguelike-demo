@@ -15,6 +15,10 @@ namespace RoguelikeGame.Core
         private readonly float[] cooldowns = new float[2];
 
         private PlayerStats stats;
+        private TempBuffs buffs;
+
+        // TempBuffs 可能比本组件后挂上（Awake 早于它存在），所以用惰性取，不能只靠 Awake 缓存
+        private TempBuffs Buffs => buffs != null ? buffs : (buffs = GetComponent<TempBuffs>());
 
         public IReadOnlyList<ItemData> Passives => passiveItems;
         public IReadOnlyList<ItemData> Actives => activeItems;
@@ -22,6 +26,7 @@ namespace RoguelikeGame.Core
         private void Awake()
         {
             stats = GetComponent<PlayerStats>();
+            buffs = GetComponent<TempBuffs>();
         }
 
         private void Update()
@@ -92,23 +97,41 @@ namespace RoguelikeGame.Core
             }
         }
 
-        private void UseActive(int slot)
+        private void UseActive(int slot) => TryUseActive(slot);
+
+        /// <summary>使用主动槽 0/1。资源不足或槽位为空时返回 false 且不进冷却。</summary>
+        public bool TryUseActive(int slot)
         {
-            if (slot < 0 || slot >= activeItems.Count) return;
+            if (slot < 0 || slot >= activeItems.Count) return false;
             if (cooldowns[slot] > 0f)
             {
                 Toast.Show($"冷却中 {cooldowns[slot]:0.0}s");
-                return;
+                return false;
             }
 
             var item = activeItems[slot];
-            if (item == null) return;
+            if (item == null) return false;
 
-            ExecuteActive(item);
+            // 拒绝释放（资源不足等）时不进冷却
+            if (!ExecuteActive(item)) return false;
             cooldowns[slot] = Mathf.Max(1f, item.cooldown);
+            return true;
         }
 
-        private void ExecuteActive(ItemData item)
+        /// <summary>清空所有主动槽与冷却（换角色 / 自动化测试用）。</summary>
+        public void ResetActives()
+        {
+            activeItems.Clear();
+            for (int i = 0; i < cooldowns.Length; i++) cooldowns[i] = 0f;
+        }
+
+        /// <summary>当前槽位剩余冷却（秒）。</summary>
+        public float CooldownOf(int slot)
+        {
+            return slot >= 0 && slot < cooldowns.Length ? cooldowns[slot] : 0f;
+        }
+
+        private bool ExecuteActive(ItemData item)
         {
             string n = item.itemName;
 
@@ -139,7 +162,7 @@ namespace RoguelikeGame.Core
             else if (n.Contains("闪现"))
             {
                 var dm = DungeonManager.Instance;
-                if (dm == null || dm.CurrentRoom == null) return;
+                if (dm == null || dm.CurrentRoom == null) return false;
 
                 Vector3 target = transform.position + transform.forward * 7f;
                 Vector3 clamped = dm.CurrentRoom.Center + Vector3.ClampMagnitude(
@@ -168,10 +191,94 @@ namespace RoguelikeGame.Core
                 }
                 Toast.Show("弹幕风暴！", new Color(1f, 0.8f, 0.35f));
             }
+            // ---------- 角色专属主动 ----------
+            else if (n.Contains("残影冲刺"))
+            {
+                Vector3 dest = transform.position + transform.forward * 3.4f;
+                var dm = DungeonManager.Instance;
+                if (dm != null && dm.CurrentRoom != null)
+                {
+                    dest = dm.CurrentRoom.Center + Vector3.ClampMagnitude(
+                        dest - dm.CurrentRoom.Center, dm.CurrentRoom.HalfExtent - 1.4f);
+                }
+                dest.y = transform.position.y;
+
+                var rb = GetComponent<Rigidbody>();
+                if (rb != null) rb.position = dest;
+                transform.position = dest;
+
+                stats.GrantInvuln(0.8f);
+
+                var trail = VisualFactory.CreateGlow(new Color(0.4f, 0.7f, 1f), null, 1.6f);
+                if (trail != null)
+                {
+                    trail.transform.position = dest + Vector3.up * 0.6f;
+                    Destroy(trail, 0.25f);
+                }
+                Toast.Show("残影冲刺！", new Color(0.5f, 0.8f, 1f));
+            }
+            else if (n.Contains("锻造壁垒"))
+            {
+                Buffs?.AddIncomingDamage(0.2f, 3f);
+                stats.Heal(15f);
+                Toast.Show("壁垒成型：3 秒内受伤减免 80%", new Color(1f, 0.72f, 0.42f));
+            }
+            else if (n.Contains("鲜血祭术"))
+            {
+                if (stats.CurrentHealth <= 20f)
+                {
+                    Toast.Show("生命不足（需 20 以上）", new Color(1f, 0.6f, 0.6f));
+                    return false;   // 没献成，不吞冷却
+                }
+
+                stats.Heal(-12f);
+
+                var room = DungeonManager.Instance != null ? DungeonManager.Instance.CurrentRoom : null;
+                if (room != null)
+                {
+                    foreach (var enemy in Object.FindObjectsOfType<EnemyBase>())
+                    {
+                        if (enemy == null || enemy.IsDead) continue;
+                        if (!room.ContainsXZ(enemy.transform.position, 1f)) continue;
+                        enemy.TakeDamage(stats.Damage * 3f, transform.position);
+                    }
+                }
+
+                ImpactFx.Burst(transform.position + Vector3.up * 0.8f, new Color(0.75f, 0.4f, 1f), 20, 7f);
+                Toast.Show("鲜血祭术！", new Color(0.78f, 0.45f, 1f));
+            }
+            else if (n.Contains("磁力抓取"))
+            {
+                var dm = DungeonManager.Instance;
+                int picked = dm != null && dm.CurrentRoom != null
+                    ? CoinPickup.Vacuum(transform.position, dm.CurrentRoom.HalfExtent * 1.6f)
+                    : CoinPickup.Vacuum(transform.position, 12f);
+
+                Buffs?.AddMoveSpeed(1.35f, 2.5f);
+                Toast.Show(picked > 0 ? $"吸走 {picked} 金币" : "附近没有金币",
+                    new Color(0.6f, 0.9f, 0.5f));
+            }
+            else if (n.Contains("过载"))
+            {
+                Buffs?.AddFireRate(0.5f, 5f);
+                Buffs?.AddDamage(1.5f, 5f);
+                StartCoroutine(OverloadRecover());
+                Toast.Show("过载！5 秒爆发", new Color(1f, 0.5f, 0.75f));
+            }
             else
             {
                 Toast.Show($"使用：{item.itemName}");
             }
+
+            return true;
+        }
+
+        /// <summary>过载结束后的虚弱窗口：更容易受伤。</summary>
+        private System.Collections.IEnumerator OverloadRecover()
+        {
+            yield return new WaitForSeconds(5f);
+            Buffs?.AddIncomingDamage(1.25f, 2f);
+            Toast.Show("过载反噬：2 秒内更易受伤", new Color(1f, 0.65f, 0.7f));
         }
 
         public List<ItemData> GetPassiveItems() => new List<ItemData>(passiveItems);

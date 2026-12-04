@@ -82,6 +82,13 @@ namespace RoguelikeGame.Core
                 if (item != null) inventory.AddItem(item);
             }
 
+            // 角色专属主动：先塞进实例字段，再走 AddItem，保证进的是主动槽而不是别的分支
+            if (!string.IsNullOrEmpty(character.startingActiveName))
+            {
+                var active = GameDatabase.FindItemByName(character.startingActiveName);
+                if (active != null) inventory.AddItem(active);
+            }
+
             MetaProgress.ApplyTo(playerStats);
 
             var perks = playerStats.gameObject.AddComponent<CharacterPerks>();
@@ -189,6 +196,8 @@ namespace RoguelikeGame.Core
             var combat = player.AddComponent<PlayerCombat>();
             combat.Configure(CreateBulletPrefab(), player.transform);
 
+            // 先挂 TempBuffs，再挂 PlayerInventory：否则后者的 Awake 取不到增益组件
+            player.AddComponent<TempBuffs>();
             inventory = player.AddComponent<PlayerInventory>();
 
             // 脚下投影，暗背景下也能看清站位

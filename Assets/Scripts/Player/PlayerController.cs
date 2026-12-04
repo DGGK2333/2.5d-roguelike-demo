@@ -65,7 +65,7 @@ namespace RoguelikeGame.Core
                 return;
             }
 
-            Vector3 target = moveDirection * stats.MoveSpeed;
+            Vector3 target = moveDirection * (stats.MoveSpeed * stats.BuffMoveSpeedMultiplier);
             rb.velocity = Vector3.Lerp(rb.velocity,
                 new Vector3(target.x, rb.velocity.y, target.z), 20f * Time.fixedDeltaTime);
         }

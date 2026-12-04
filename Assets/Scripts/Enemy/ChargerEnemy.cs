@@ -23,6 +23,9 @@ namespace RoguelikeGame.Core
         {
             TickSlow();
 
+            // 死亡后 rb 已转 kinematic，再写 velocity 会被静默忽略并每物理步刷一条警告
+            if (isDead) return;
+
             bool charging = Time.time < chargeUntil;
             chargeMultiplier = charging ? ChargeMultiplier : 1f;
 
