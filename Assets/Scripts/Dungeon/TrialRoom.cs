@@ -16,6 +16,10 @@ namespace RoguelikeGame.Core
         private float remaining;
         private bool finished;
 
+        private Camera cam;
+        private int lastTenths = int.MinValue;
+        private int lastAlive = -1;
+
         public static void Build(DungeonRoom owner)
         {
             var root = new GameObject("TrialRoom");
@@ -162,11 +166,20 @@ namespace RoguelikeGame.Core
 
             if (label != null)
             {
-                var cam = Camera.main;
+                if (cam == null) cam = Camera.main;
                 if (cam != null) label.transform.rotation = cam.transform.rotation;
-                label.text = remaining > 0f
-                    ? $"限 时 讨 伐\n剩余 {remaining:0.0} 秒 · 敌人 {room.LivingEnemies}"
-                    : "限 时 讨 伐";
+
+                int tenths = Mathf.RoundToInt(remaining * 10f);
+                int alive = room != null ? room.LivingEnemies : 0;
+                if (tenths != lastTenths || alive != lastAlive)
+                {
+                    lastTenths = tenths;
+                    lastAlive = alive;
+                    label.text = remaining > 0f
+                        ? $"限 时 讨 伐\n剩余 {remaining:0.0} 秒 · 敌人 {alive}"
+                        : "限 时 讨 伐";
+                }
+
                 label.color = remaining <= 10f
                     ? Color.Lerp(new Color(1f, 0.45f, 0.4f), new Color(1f, 0.9f, 0.5f),
                         Mathf.PingPong(Time.time * 4f, 1f))

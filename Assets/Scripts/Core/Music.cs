@@ -114,6 +114,20 @@ namespace RoguelikeGame.Core
             Log($"{mood} 合成 {synthMs}ms，采样 {clip.samples}，长度 {clip.length:0.0}s");
         }
 
+        /// <summary>
+        /// 预合成某个情绪。首次切到新情绪时是在主线程现算的（几十毫秒），
+        /// 第一次进 Boss 房正好卡在战斗开始，所以在准备界面就先把探索/战斗曲做掉。
+        /// </summary>
+        public static void Warm(MusicMood mood)
+        {
+            if (!Enabled) return;
+            InitProbe();
+            if (!audioUsable) return;
+            if (mood == MusicMood.Silent) return;
+            if (cache.TryGetValue(mood, out var cached) && cached != null) return;
+            Clip(mood);
+        }
+
         /// <summary>Boss 房切战斗曲，回普通房切回探索曲。</summary>
         public static void SetBoss(bool boss)
         {

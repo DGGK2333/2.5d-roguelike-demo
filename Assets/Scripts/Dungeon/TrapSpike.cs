@@ -14,6 +14,8 @@ namespace RoguelikeGame.Core
         private float cycleOffset;
 
         private Transform spikeBody;
+        private Renderer[] spikeRenders;
+        private Phase paintedPhase = (Phase)(-1);
         private Collider hitArea;
         private float lastDamageTime;
 
@@ -64,6 +66,9 @@ namespace RoguelikeGame.Core
             ((BoxCollider)hitArea).size = new Vector3(1.15f, 0.9f, 1.15f);
             ((BoxCollider)hitArea).center = new Vector3(0f, 0.45f, 0f);
             hitArea.isTrigger = true;
+
+            // 刺身可能是正式模型也可能是占位块，统一缓存子级渲染体
+            spikeRenders = bodyRoot.GetComponentsInChildren<Renderer>(true);
         }
 
         private void Start()
@@ -94,16 +99,16 @@ namespace RoguelikeGame.Core
                 spikeBody.localScale = new Vector3(current.x, h, current.z);
                 spikeBody.localPosition = new Vector3(0f, targetY, 0f);
 
-                var r = spikeBody.GetComponent<Renderer>();
-                if (r != null)
+                // 刺身是容器，渲染体在子级；只在阶段切换时刷色，避免每帧遍历子级
+                if (phase != paintedPhase)
                 {
-                    Color c = phase switch
+                    paintedPhase = phase;
+                    VisualFactory.Tint(spikeRenders, phase switch
                     {
                         Phase.Telegraph => new Color(0.85f, 0.45f, 0.25f),
                         Phase.Active => new Color(0.95f, 0.25f, 0.25f),
                         _ => new Color(0.4f, 0.42f, 0.46f)
-                    };
-                    VisualFactory.SetColor(spikeBody.gameObject, c);
+                    });
                 }
             }
         }

@@ -42,5 +42,28 @@ namespace RoguelikeGame.Core
             Vector2 randomCircle = Random.insideUnitCircle * radius;
             return center + new Vector3(randomCircle.x, 0, randomCircle.y);
         }
+
+        // ---------- 玩家引用缓存 ----------
+
+        private static Transform cachedPlayer;
+
+        /// <summary>
+        /// 玩家 Transform 的缓存入口。原先各房间/道具在每个 Update 里
+        /// FindGameObjectWithTag("Player")，场景里道具一多就是持续的全局搜索；
+        /// 这里缓存一次，物体被销毁（重开场景）后自动失效并重新查找。
+        /// </summary>
+        public static Transform Player
+        {
+            get
+            {
+                if (cachedPlayer != null) return cachedPlayer;
+                var go = GameObject.FindGameObjectWithTag("Player");
+                cachedPlayer = go != null ? go.transform : null;
+                return cachedPlayer;
+            }
+        }
+
+        /// <summary>主动清缓存（换场景/重开时调用，正常靠销毁自愈即可）。</summary>
+        public static void ClearPlayerCache() => cachedPlayer = null;
     }
 }

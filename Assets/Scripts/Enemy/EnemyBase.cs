@@ -28,6 +28,22 @@ namespace RoguelikeGame.Core
         [SerializeField] private float whiskerLength = 1.4f;
         [SerializeField] private float whiskerAngle = 35f;
 
+        private static int whiskerMask;
+
+        /// <summary>避障射线只打墙体层；层不存在时退回 Default。</summary>
+        private static int WhiskerMask
+        {
+            get
+            {
+                if (whiskerMask == 0)
+                {
+                    whiskerMask = LayerMask.GetMask("Wall");
+                    if (whiskerMask == 0) whiskerMask = LayerMask.GetMask("Default");
+                }
+                return whiskerMask;
+            }
+        }
+
         protected float slowMultiplier = 1f;
         protected float slowUntil;
         /// <summary>冲锋等临时加速倍率（由子类驱动）。</summary>
@@ -132,6 +148,9 @@ namespace RoguelikeGame.Core
             visual.localScale = Vector3.one;
         }
 
+        /// <summary>外观目标高度（世界单位）。Boss 会覆盖：它的根节点有额外缩放。</summary>
+        protected virtual float VisualHeight => enemyData != null && enemyData.isBoss ? 2.8f : 1.35f;
+
         /// <summary>构建外观。有美术资源就实例化模型，否则用占位块。</summary>
         protected virtual void BuildVisual()
         {
@@ -144,16 +163,15 @@ namespace RoguelikeGame.Core
 
             if (artKey != null)
             {
-                float height = enemyData.isBoss ? 2.8f : 1.35f;
                 var model = ArtLibrary.Spawn(ArtLibrary.Category.Enemies, artKey,
-                    visual.transform, height, Vector3.zero);
+                    visual.transform, VisualHeight, Vector3.zero);
                 if (model != null) return;
             }
 
             if (enemyData != null && enemyData.modelPrefab != null)
             {
                 var model = Instantiate(enemyData.modelPrefab, visual.transform);
-                ArtLibrary.Normalize(model, enemyData.isBoss ? 2.8f : 1.35f, Vector3.zero);
+                ArtLibrary.Normalize(model, VisualHeight, Vector3.zero);
                 return;
             }
 
@@ -169,19 +187,26 @@ namespace RoguelikeGame.Core
             if (eyeCol != null) Object.Destroy(eyeCol);
         }
 
-        /// <summary>精英光环：金色点光 + 脚下亮斑，远远就能认出来。</summary>
+        /// <summary>
+        /// 精英光环：脚下金色光环 + 体心一点小光源。
+        /// 原先是一个半径 0.9 的实心发光球罩在身上，加上精英还放大 1.3 倍，
+        /// 结果整只怪被球盖住、看起来就是「变成一个光球」。改成贴地光环后就只剩轮廓。
+        /// </summary>
         private void AddEliteAura()
         {
             var light = gameObject.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.78f, 0.3f);
-            light.range = 5f;
-            light.intensity = 1.6f;
+            light.range = 4.5f;
+            light.intensity = 1.1f;
             light.shadows = LightShadows.None;
 
-            var halo = VisualFactory.CreateGlow(new Color(1f, 0.8f, 0.35f), transform, 0.9f);
-            halo.name = "EliteHalo";
-            halo.transform.localPosition = new Vector3(0f, 0.25f, 0f);
+            var aura = VisualFactory.CreateAura(new Color(1f, 0.78f, 0.3f), transform, 0.85f, -0.47f);
+            aura.name = "EliteAura";
+
+            var core = VisualFactory.CreateGlow(new Color(1f, 0.86f, 0.5f), transform, 0.42f);
+            core.name = "EliteCore";
+            core.transform.localPosition = new Vector3(0f, 0.62f, 0f);
         }
 
         protected void TickSlow()
@@ -262,7 +287,8 @@ namespace RoguelikeGame.Core
 
         private Vector3 AvoidWalls(Vector3 dir)
         {
-            int mask = LayerMask.GetMask("Default");
+            // 只看墙层：原先打 Default 会把旁边的敌人和玩家也当墙，敌人于是绕着同伴打转
+            int mask = WhiskerMask;
             Vector3 origin = transform.position + Vector3.up * 0.5f;
 
             if (!Physics.Raycast(origin, dir, whiskerLength, mask, QueryTriggerInteraction.Ignore))
@@ -331,9 +357,7 @@ namespace RoguelikeGame.Core
 
         private void SpawnExplosionVisual(Vector3 center, float radius)
         {
-            var burst = VisualFactory.CreateGlow(new Color(1f, 0.55f, 0.15f), null, radius * 1.6f);
-            burst.transform.position = center + Vector3.up * 0.4f;
-            Object.Destroy(burst, 0.18f);
+            // 光团与粒子都进池，和命中反馈共用同一条路径
             ImpactFx.Explosion(center + Vector3.up * 0.4f, new Color(1f, 0.6f, 0.2f), radius);
         }
 

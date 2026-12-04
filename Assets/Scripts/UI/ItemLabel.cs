@@ -9,6 +9,7 @@ namespace RoguelikeGame.Core
         private Color baseColor;
         private bool highlighted;
         private string baseText;
+        private string prompt = "[ F ] 拾取";
 
         public static ItemLabel Create(Transform parent, ItemData item, bool isShop, int price)
         {
@@ -30,7 +31,8 @@ namespace RoguelikeGame.Core
             string desc = !isShop && item != null && !string.IsNullOrEmpty(item.description)
                 ? "\n" + item.description
                 : "";
-            tm.text = (isShop ? $"{name}\n<{price} 金币>" : $"{name}\n{rarity}") + desc;
+            // TextMesh 默认不开富文本，价格不能写 <25 金币>，否则尖括号会原样显示出来
+            tm.text = (isShop ? $"{name}\n{price} 金币" : $"{name}\n{rarity}") + desc;
             tm.color = color;
 
             var mr = go.GetComponent<MeshRenderer>();
@@ -40,6 +42,7 @@ namespace RoguelikeGame.Core
             comp.label = tm;
             comp.baseColor = color;
             comp.baseText = tm.text;
+            comp.prompt = isShop ? "[ F ] 购买" : "[ F ] 拾取";
             return comp;
         }
 
@@ -59,13 +62,15 @@ namespace RoguelikeGame.Core
             highlighted = on;
 
             if (label == null) return;
-            label.text = on ? baseText + "\\n[ F ] 拾取" : baseText;
+            label.text = on ? baseText + "\n" + prompt : baseText;
         }
+
+        private static Camera cachedCamera;
 
         private void LateUpdate()
         {
-            var cam = Camera.main;
-            if (cam != null) transform.rotation = cam.transform.rotation;
+            if (cachedCamera == null) cachedCamera = Camera.main;
+            if (cachedCamera != null) transform.rotation = cachedCamera.transform.rotation;
 
             if (label == null) return;
 

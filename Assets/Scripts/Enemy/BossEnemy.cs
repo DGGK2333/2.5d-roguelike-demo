@@ -15,12 +15,21 @@ namespace RoguelikeGame.Core
         private bool phaseTwo;
         private int summonedCount;
 
+        /// <summary>Boss 整体尺寸放大倍率（碰撞体也跟着放大）。</summary>
+        private const float BossScale = 1.9f;
+        /// <summary>Boss 外观的世界高度（ArtLibrary 按世界包围盒归一化，所以这里是世界单位）。</summary>
+        private const float BossWorldHeight = 2.8f;
+
         private BossPattern Pattern => enemyData != null ? enemyData.bossPattern : BossPattern.Colossus;
+
+        protected override float VisualHeight => BossWorldHeight;
 
         protected override void Start()
         {
+            // 先放大根节点再建外观：原来的顺序是「按 2.8 建好模型 → 再整体 ×1.9」，
+            // 结果 Boss 实际有 5.3 米高，穿出 3 米的墙顶，碰撞体却只有 2.2 米。
+            transform.localScale = Vector3.one * BossScale;
             base.Start();
-            transform.localScale = Vector3.one * 1.9f;
         }
 
         protected override void BuildVisual()
@@ -33,7 +42,15 @@ namespace RoguelikeGame.Core
                 : "boss";
 
             var model = ArtLibrary.Spawn(ArtLibrary.Category.Enemies, artKey,
-                visual.transform, 2.8f, Vector3.zero);
+                visual.transform, VisualHeight, Vector3.zero);
+
+            // 术士 / 母体还没有专属模型，缺文件就退回通用 Boss 模型，别掉到占位方块
+            if (model == null && artKey != "boss")
+            {
+                model = ArtLibrary.Spawn(ArtLibrary.Category.Enemies, "boss",
+                    visual.transform, VisualHeight, Vector3.zero);
+            }
+
             if (model != null)
             {
                 AddBossLight();
@@ -98,7 +115,12 @@ namespace RoguelikeGame.Core
             phaseTwo = true;
             enemyData.moveSpeed *= 1.35f;
             enemyData.attackCooldown = Mathf.Max(0.4f, enemyData.attackCooldown * 0.65f);
-            VisualFactory.SetColor(gameObject, Color.Lerp(enemyData.debugColor, new Color(1f, 0.25f, 0.35f), 0.55f));
+
+            // 根部没有渲染体，外观在 Visual 下
+            var visual = transform.Find("Visual");
+            if (visual != null)
+                VisualFactory.Tint(visual.gameObject, Color.Lerp(enemyData.debugColor, new Color(1f, 0.25f, 0.35f), 0.55f));
+
             Toast.Show("Boss 狂暴！", new Color(1f, 0.4f, 0.4f));
         }
 
@@ -224,14 +246,14 @@ namespace RoguelikeGame.Core
         /// <summary>出招前闪一下，给出反应窗口。</summary>
         private System.Collections.IEnumerator Telegraph(Color flashColor)
         {
-            var body = transform.Find("Visual");
-            var r = body != null ? body.GetComponent<Renderer>() : null;
-            if (r == null) yield break;
+            // Visual 只是容器，渲染体在模型/占位块子级上，必须用子级查找
+            var visual = transform.Find("Visual");
+            if (visual == null || VisualFactory.FirstRenderer(visual.gameObject) == null) yield break;
 
-            VisualFactory.SetColor(body.gameObject, flashColor);
+            VisualFactory.Tint(visual.gameObject, flashColor);
             yield return new WaitForSeconds(0.22f);
-            if (gameObject != null)
-                VisualFactory.SetColor(body.gameObject, bodyColor);
+            if (visual != null)
+                VisualFactory.Tint(visual.gameObject, bodyColor);
         }
 
         protected override void Die()

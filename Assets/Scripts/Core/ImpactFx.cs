@@ -3,79 +3,61 @@ using UnityEngine;
 namespace RoguelikeGame.Core
 {
     /// <summary>
-    /// 打击反馈：程序化粒子迸溅 + 命中顿帧。全部用代码生成，不占资源包。
-    /// 一次性短命对象，用完自行销毁；不做任何资源加载。
+    /// 打击反馈：程序化粒子迸溅 + 命中顿帧 + 闪白。全部走对象池，命中不再分配。
     /// </summary>
     public static class ImpactFx
     {
-        private static Material sparkMaterial;
-
-        private static Material SparkMaterial
-        {
-            get
-            {
-                if (sparkMaterial != null) return sparkMaterial;
-
-                var shader = Shader.Find("Sprites/Default");
-                if (shader == null) shader = Shader.Find("Unlit/Transparent");
-                sparkMaterial = new Material(shader);
-                return sparkMaterial;
-            }
-        }
-
-        /// <summary>普通命中：小范围火星。</summary>
+        /// <summary>普通命中：小范围火星 + 一下短闪。</summary>
         public static void Hit(Vector3 position, Color color, int count = 8, float speed = 4.5f)
-            => Emit(position, color, count, speed, 0.10f, 0.32f);
+        {
+            Emit(position, color, count, speed, 0.10f, 0.32f);
+            Flash(position, color, 0.55f, 0.09f);
+        }
 
         /// <summary>暴击 / 击杀：更大更亮的迸溅。</summary>
         public static void Burst(Vector3 position, Color color, int count = 18, float speed = 8f)
-            => Emit(position, color, count, speed, 0.18f, 0.45f);
+        {
+            Emit(position, color, count, speed, 0.18f, 0.45f);
+            Flash(position, Color.Lerp(color, Color.white, 0.5f), 1.05f, 0.12f);
+        }
 
         /// <summary>爆炸：带一点上抛与更长的存活。</summary>
         public static void Explosion(Vector3 position, Color color, float radius = 2.5f)
-            => Emit(position, color, 26, radius * 4f, 0.28f, 0.6f);
+        {
+            Emit(position, color, 26, radius * 4f, 0.28f, 0.6f);
+            Flash(position, color, radius * 1.7f, 0.22f);
+        }
+
+        /// <summary>纯闪白（撞墙、拾取这类没有粒子的场合）。</summary>
+        public static void Flash(Vector3 position, Color color, float size, float life)
+        {
+            var glow = FxPool.TakeGlow();
+            glow.transform.position = position;
+            glow.transform.localScale = Vector3.one * size;
+            VisualFactory.SetColor(glow, color);
+            glow.GetComponent<FxTimer>().Play(life);
+        }
 
         private static void Emit(Vector3 position, Color color, int count, float speed,
             float size, float lifetime)
         {
-            var go = new GameObject("Fx_Burst");
+            var system = FxPool.TakeBurst();
+            var go = system.gameObject;
+
             go.transform.position = position;
-
-            var system = go.AddComponent<ParticleSystem>();
-
-            // Unity 不允许在播放中改 duration：先彻底停掉再配置，最后手动 Emit
+            go.SetActive(true);
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             var main = system.main;
-            main.loop = false;
-            main.duration = 0.32f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime * 0.5f, lifetime);
             main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.35f, speed);
             main.startSize = new ParticleSystem.MinMaxCurve(size * 0.45f, size);
             main.startColor = color;
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.gravityModifier = 0.55f;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 96;
 
-            var emission = system.emission;
-            emission.enabled = false;
-
-            var shape = system.shape;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.08f;
-
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            if (renderer != null)
-            {
-                renderer.material = SparkMaterial;
-                renderer.renderMode = ParticleSystemRenderMode.Billboard;
-                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
-            }
-
+            system.Clear(true);
             system.Emit(count);
-            Object.Destroy(go, lifetime + 0.6f);
+
+            go.GetComponent<FxTimer>().Play(lifetime + 0.35f);
         }
 
         /// <summary>命中顿帧。只在游玩中生效，不会打断暂停 / 结算。</summary>

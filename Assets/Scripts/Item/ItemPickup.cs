@@ -38,10 +38,10 @@ namespace RoguelikeGame.Core
             transform.position = basePos + Vector3.up * (Mathf.Sin(Time.time * 2f + phase) * 0.1f);
 
             // 靠近时放大提示
-            var player = GameObject.FindGameObjectWithTag("Player");
+            var player = GameUtils.Player;
             if (player != null)
             {
-                float dist = Vector3.Distance(player.transform.position, transform.position);
+                float dist = Vector3.Distance(player.position, transform.position);
                 float target = dist <= pickupRadius ? 1.25f : 1f;
                 transform.localScale = Vector3.Lerp(transform.localScale,
                     new Vector3(0.55f, 0.55f, 0.55f) * target, 10f * Time.deltaTime);

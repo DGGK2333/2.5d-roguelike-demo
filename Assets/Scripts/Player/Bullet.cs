@@ -33,7 +33,8 @@ namespace RoguelikeGame.Core
         public void SetCritical(bool crit)
         {
             critical = crit;
-            VisualFactory.SetColor(gameObject, crit
+            // 用 Tint 而不是 SetColor：有正式子弹模型时渲染体在子级，SetColor 只认自身
+            VisualFactory.Tint(gameObject, crit
                 ? new Color(1f, 0.85f, 0.2f)
                 : new Color(0.55f, 0.92f, 1f));
         }
@@ -111,9 +112,7 @@ namespace RoguelikeGame.Core
 
         private void SpawnHitFlash(Vector3 pos)
         {
-            var flash = VisualFactory.CreateGlow(new Color(0.6f, 0.9f, 1f), null, 0.5f);
-            flash.transform.position = pos + Vector3.up * 0.6f;
-            Object.Destroy(flash, 0.08f);
+            ImpactFx.Flash(pos + Vector3.up * 0.6f, new Color(0.6f, 0.9f, 1f), 0.5f, 0.08f);
         }
 
         private void ReturnToPool()

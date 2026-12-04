@@ -237,6 +237,34 @@ namespace RoguelikeGame.Core
             _ => 12
         };
 
+        /// <summary>可解锁道具总数（不含角色专属主动）。</summary>
+        public static int UnlockableItemCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var item in GameDatabase.Items)
+                {
+                    if (item != null && !item.exclusive) n++;
+                }
+                return n;
+            }
+        }
+
+        /// <summary>其中已解锁的数量，图鉴与菜单用来显示进度。</summary>
+        public static int UnlockedItemCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var item in GameDatabase.Items)
+                {
+                    if (item != null && !item.exclusive && IsItemUnlocked(item.itemName)) n++;
+                }
+                return n;
+            }
+        }
+
         // ---------- 角色 ----------
 
         public static string SelectedCharacter

@@ -27,6 +27,9 @@ namespace RoguelikeGame.EditorTools
             ("turret", "blocky_05_wizard"),
             ("armored", "blocky_06_pirate"),
             ("boss", "blocky_03_knight"),
+            // 三种 Boss 各自的形态：巨像=骑士、术士=法师、母体=机器人
+            ("boss_arcanist", "blocky_05_wizard"),
+            ("boss_summoner", "blocky_08_robot"),
         };
 
         private static readonly HashSet<string> LoopClips = new HashSet<string> { "idle", "walk", "run", "fall" };

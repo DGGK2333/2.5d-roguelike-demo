@@ -14,12 +14,14 @@ namespace RoguelikeGame.Core
         {
             EnsureCanvas();
 
-            var text = UIFactory.CreateText(container, message, 30,
+            var text = UIFactory.CreateText(container, message, 28,
                 color ?? new Color(1f, 0.95f, 0.75f), TextAnchor.MiddleCenter);
+            // 长提示（「生命不足…金币也不足…」这类）要能换行，否则会横向顶出屏幕
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             var rt = text.rectTransform;
             UIFactory.Anchor(rt, new Vector2(0.5f, 0.72f), new Vector2(0.5f, 0.5f), Vector2.zero,
-                new Vector2(900f, 50f));
+                new Vector2(1040f, 50f));
 
             // 往下堆叠
             float offset = 0f;
@@ -63,7 +65,8 @@ namespace RoguelikeGame.Core
 
         private void Update()
         {
-            life -= Time.deltaTime;
+            // 用真实时间：暂停时 timeScale 为 0，否则 toast 会永久挂在屏幕上
+            life -= Time.unscaledDeltaTime;
 
             if (text != null)
             {

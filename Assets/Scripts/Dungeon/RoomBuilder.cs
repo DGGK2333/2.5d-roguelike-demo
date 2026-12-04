@@ -197,6 +197,8 @@ namespace RoguelikeGame.Core
                     var cap = VisualFactory.CreatePrimitive(PrimitiveType.Cube, theme.accent, root,
                         new Vector3(pos.x, 3.05f, pos.z), new Vector3(0.95f, 0.30f, 0.95f));
                     cap.name = "PillarCap";
+                    // 柱顶在 3.05 米，玩家碰不到，不需要碰撞体
+                    Object.Destroy(cap.GetComponent<Collider>());
                 }
             }
         }
@@ -240,8 +242,12 @@ namespace RoguelikeGame.Core
                     new Vector3(offset * s, 1.55f, wallZ), new Vector3(0.5f, 0.18f, 0.5f));
                 bowl.name = "Brazier";
 
+                // 壁灯是墙面装饰、又挂在 1.55 米高，留着碰撞体只会让玩家贴着墙走时被顶住。
+                // 脚下一圈没有别的障碍，去掉后贴墙通行就顺了。
+                Object.Destroy(bowl.GetComponent<Collider>());
+
                 var flame = VisualFactory.CreateGlow(theme.accent * 1.6f, root, 0.34f);
-                flame.transform.localPosition = new Vector3(offset * s, 1.78f, wallZ);
+                flame.transform.localPosition = new Vector3(offset * s, 1.82f, wallZ);
                 flame.name = "Flame";
 
                 var light = flame.AddComponent<Light>();
@@ -250,6 +256,8 @@ namespace RoguelikeGame.Core
                 light.range = 7.5f;
                 light.intensity = 1.5f;
                 light.shadows = LightShadows.None;
+
+                flame.AddComponent<BrazierGlow>().Configure(light, 1.5f, 0.34f);
             }
         }
 
@@ -302,12 +310,28 @@ namespace RoguelikeGame.Core
             MakeWallPiece(root, lintelPos, lintelScale, wallTint);
         }
 
+        private static int wallLayer = -1;
+
+        /// <summary>墙体专用层。取不到（层被删）就退回 Default。</summary>
+        private static int WallLayer
+        {
+            get
+            {
+                if (wallLayer < 0)
+                {
+                    wallLayer = LayerMask.NameToLayer("Wall");
+                    if (wallLayer < 0) wallLayer = 0;
+                }
+                return wallLayer;
+            }
+        }
+
         private static void MakeWallPiece(Transform root, Vector3 pos, Vector3 scale, Color wallTint)
         {
             var wall = VisualFactory.CreatePrimitive(PrimitiveType.Cube, wallTint, root, pos, scale);
             wall.name = "Wall";
             wall.AddComponent<WallTag>();
-            wall.layer = 0;
+            wall.layer = WallLayer;
         }
     }
 }

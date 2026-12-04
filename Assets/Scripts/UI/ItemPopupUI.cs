@@ -12,6 +12,9 @@ namespace RoguelikeGame.Core
         private const float HoldSeconds = 2.2f;   // 完全显示时长
         private const float FadeSeconds = 0.45f;  // 淡出时长
         private const float RiseSeconds = 0.16f;  // 浮起时长
+        private const float DescWidth = 508f;     // 描述列宽（决定换行位置）
+        private const float MinCardHeight = 138f;
+        private const float MaxCardHeight = 268f;
         private static readonly Vector2 BasePos = new Vector2(0f, 156f);
 
         private RectTransform root;
@@ -66,9 +69,9 @@ namespace RoguelikeGame.Core
             popup.descText = UIFactory.CreateText(content, "", 21,
                 new Color(0.90f, 0.90f, 0.94f), TextAnchor.MiddleLeft);
             popup.descText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            popup.descText.verticalOverflow = VerticalWrapMode.Truncate;
+            popup.descText.verticalOverflow = VerticalWrapMode.Overflow;
             UIFactory.Anchor(popup.descText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(22f, -60f), new Vector2(508f, 60f));
+                new Vector2(22f, -60f), new Vector2(DescWidth, 60f));
 
             return popup;
         }
@@ -99,7 +102,16 @@ namespace RoguelikeGame.Core
                 nameText.color = rarityColor;
             }
 
-            if (descText != null) descText.text = item.description;
+            if (descText != null)
+            {
+                descText.text = item.description;
+
+                // 卡片高度跟着描述走：固定 60px 的描述区会把三行文案截断（长效果说明很常见）
+                float descHeight = Mathf.Max(descText.preferredHeight, 24f);
+                float cardHeight = Mathf.Clamp(60f + descHeight + 16f, MinCardHeight, MaxCardHeight);
+                if (root != null) root.sizeDelta = new Vector2(560f, cardHeight);
+                descText.rectTransform.sizeDelta = new Vector2(DescWidth, descHeight);
+            }
             if (tagText != null)
             {
                 tagText.text = TypeLabel(item);
