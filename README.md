@@ -4,7 +4,7 @@
 
 **当前状态：可运行、可通关、有局外成长。8 个自动试玩 drill 共 147 项断言全绿（`fail=0`，`RUNTIME_ERRORS=无`）。**
 
-Unity **2022.3.62f3c1** · 内置渲染管线 · Windows Standalone · 美术、音效、音乐全部运行时代码生成，零外部素材依赖
+Unity **2022.3.62f3c1** · 内置渲染管线 · Windows Standalone · 房间、道具、特效、音效、音乐全部运行时代码生成，角色模型为 CC0 占位、字体为 OFL
 
 仓库：<https://github.com/DGGK2333/2.5d-roguelike-demo>
 
