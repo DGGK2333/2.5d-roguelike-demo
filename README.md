@@ -23,6 +23,12 @@ Unity **2022.3.62f3c1** · 内置渲染管线 · Windows Standalone · 房间、
 
 ![诅咒房：高价值道具 + 附带的诅咒](Assets/Screenshots/curse_room.png)
 
+完整一局通关实机（57.7 s：准备界面 → 第 1–6 层 → 终焉守卫 → 通关结算，只做了变速与裁界面）：
+
+[![完整一局通关](Docs/demo/full_run_cover.jpg)](Docs/demo/full_run_clear_1080p.mp4)
+
+[`Docs/demo/full_run_clear_1080p.mp4`](Docs/demo/full_run_clear_1080p.mp4) · 1080p · 8.5 MB · [字幕文件](Docs/demo/full_run_clear.srt) · 也可从 [Release](https://github.com/DGGK2333/2.5d-roguelike-demo/releases/latest) 直接下载
+
 自动巡演：`-autoplay` 启动后按脚本跑一遍并逐步截图（准备界面 → 开局 → 首房 → 注入道具 → 清房 → 第 2 层 → 第 3 层 → Boss 房），全程无手操：
 
 ![自动巡演](Docs/demo/preview.gif)
